@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ผู้คุมเอกสาร</title>
+<meta name="claude:search" content="หน้าผู้คุมเอกสารของระบบเอกสารคุณภาพ ดูรอบทบทวน นำเข้าไฟล์ PDF จาก Inbox สแกนจับคู่ไฟล์ ยกเลิกเอกสาร ดูประวัติ และส่งออก Master list เป็น Excel">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;700&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<script src="/config.js"></script><script src="/common.js"></script>
+<style>
+header{background:var(--band);color:#fff}
+header .w{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding-top:14px;padding-bottom:14px}
+header h1{margin:0;font-size:22px;flex:1 1 220px}
+header a,header .who{color:#cfe6ea;font-size:14px}
+header .btn{background:transparent;color:#fff;border-color:#ffffff55;min-height:40px}
+nav{border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:2}
+nav .w{display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;padding:12px 14px;text-decoration:none;color:var(--mut);border-bottom:3px solid transparent;font-weight:600;min-height:44px}
+nav a[aria-current=page]{color:var(--ink);border-color:var(--acc)}
+main{padding:20px 0 60px}
+section[data-tab]{display:none}section[data-tab].on{display:block}
+h2{font-size:24px;margin:4px 0 12px}
+h3{font-size:18px;margin:22px 0 8px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:8px}
+.kpi{border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi b{display:block;font:700 34px/1.1 "IBM Plex Sans Thai",sans-serif}
+.kpi.hot{background:var(--bad);border-color:transparent}.kpi.hot b{color:var(--badt)}
+.kpi.mid{background:var(--warn);border-color:transparent}.kpi.mid b{color:var(--warnt)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:10px 0}
+.row label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.drop{display:block;margin:14px 0;border:2px dashed var(--line);border-radius:12px;padding:26px;text-align:center;color:var(--mut);cursor:pointer}
+.drop.over{border-color:var(--band);background:var(--soft)}
+.code{font-weight:600;white-space:nowrap}
+.login{max-width:420px;margin:40px auto;border:1px solid var(--line);border-radius:14px;padding:24px}
+.login label{display:grid;gap:6px;margin-bottom:12px}
+dialog{border:0;border-radius:14px;padding:22px;max-width:480px;width:calc(100% - 32px);background:var(--bg);color:var(--ink);box-shadow:0 10px 40px #0005}
+dialog::backdrop{background:#0006}
+.right{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
+td input[type=text]{min-height:36px;width:120px;font-size:14px}
+</style>
+</head><body>
+<header><div class="w"><h1>ระบบเอกสารคุณภาพ · ผู้คุมเอกสาร</h1><span class="who" id="who"></span><a id="sheetLink" target="_blank" rel="noopener" hidden>เปิดทะเบียน</a><a href="/">หน้าผู้ใช้</a><button class="btn" id="logout" hidden>ออกจากระบบ</button></div></header>
+
+<div id="loginBox" class="w" hidden>
+<form class="login" id="loginForm">
+<h2>เข้าสู่ระบบ</h2>
+<label>ชื่อผู้ใช้ (บันทึกในประวัติ)<input type="text" id="lname" autocomplete="username" required></label>
+<label>รหัสผ่าน<input type="password" id="lpass" autocomplete="current-password" required></label>
+<button class="btn pri" style="width:100%">เข้าสู่ระบบ</button>
+<div id="lmsg"></div>
+</form></div>
+
+<div id="app" hidden>
+<nav><div class="w" id="tabs">
+<a href="#review">รอบทบทวน</a><a href="#import">นำเข้าเอกสาร</a><a href="#scan">สแกนจับคู่ไฟล์</a><a href="#cancel">ยกเลิกเอกสาร</a><a href="#history">ประวัติ</a>
+</div></nav>
+<main class="w">
+
+<section data-tab="review">
+<h2>ภาพรวมและรอบทบทวน</h2>
+<div class="kpis" id="kpis"></div>
+<div class="row"><label>ระดับ<select id="rType"><option value="">ทั้งหมด</option></select></label><button class="btn" id="exportBtn">ส่งออก Master list (Excel)</button><button class="btn" id="reload">โหลดข้อมูลใหม่</button></div>
+<h3 id="dueTitle">ครบกำหนดทบทวน</h3>
+<div id="dueList"></div>
+<h3>รอขึ้นทะเบียน</h3><div id="pendList"></div>
+<h3>รอยกเลิก</h3><div id="cancList"></div>
+<h3>ข้อมูลที่ต้องตรวจสอบในทะเบียน</h3><div id="checkList"></div>
+</section>
+
+<section data-tab="import">
+<h2>นำเข้าเอกสาร</h2>
+<p class="muted">ตั้งชื่อไฟล์ให้ขึ้นต้นด้วยรหัสและ Rev เช่น <b>FM-CL-05-001-02 ชื่อเอกสาร.pdf</b> แล้วอัปโหลด หรือวางไฟล์ลงโฟลเดอร์ <a id="inboxLink" target="_blank" rel="noopener">Inbox</a> ใน Drive</p>
+<label class="drop" id="drop"><input type="file" id="files" accept="application/pdf,.pdf" multiple hidden>ลากไฟล์ PDF มาวาง หรือกดเพื่อเลือกไฟล์ (เลือกหลายไฟล์ได้)</label>
+<div id="upMsg"></div>
+<div class="row"><label>วันที่เริ่มใช้รอบนี้ (พ.ศ.)<input type="text" id="startDate" placeholder="31/01/2570" inputmode="numeric"></label><span class="muted" id="dueHint"></span><button class="btn dark" id="checkInbox">ตรวจไฟล์ใน Inbox</button></div>
+<div id="importResult"></div>
+<div id="prev"></div>
+</section>
+
+<section data-tab="scan">
+<h2>สแกนจับคู่ไฟล์</h2>
+<p class="muted">หาไฟล์ PDF ในโฟลเดอร์เอกสารเดิมและโฟลเดอร์ Current แล้วเติม File ID ให้เอกสารในทะเบียนที่ยังไม่มีไฟล์ (จับคู่จากเลขที่เอกสารรวม Rev ที่ต้นชื่อไฟล์) ไม่แก้แถวที่มี File ID อยู่แล้ว</p>
+<button class="btn dark" id="scanBtn">สแกน (ยังไม่บันทึก)</button>
+<div id="scanOut"></div>
+</section>
+
+<section data-tab="cancel">
+<h2>ยกเลิกเอกสาร</h2>
+<p class="muted">ถ้าวันที่ยกเลิกยังไม่ถึง สถานะจะเป็น "รอยกเลิก" และระบบเปลี่ยนเป็น "ยกเลิก" ให้เองเมื่อถึงวัน ไฟล์จะย้ายไป Obsolete</p>
+<form id="cancelForm">
+<div class="row"><label>เลขที่เอกสาร<input type="text" id="cCode" list="codes" placeholder="FM-CL-05-001" required></label>
+<label>วันที่ยกเลิก (พ.ศ.)<input type="text" id="cDate" placeholder="31/01/2570" required></label></div>
+<div class="row"><label style="flex:1 1 320px">เหตุผล<input type="text" id="cReason" placeholder="เช่น รวมเข้ากับ SD-CL-05-033"></label></div>
+<p id="cName" class="muted"></p>
+<button class="btn pri">ยกเลิกเอกสาร</button>
+</form>
+<datalist id="codes"></datalist>
+<div id="cMsg"></div>
+</section>
+
+<section data-tab="history">
+<h2>ประวัติการดำเนินการ</h2>
+<div class="row"><input type="search" id="hq" placeholder="ค้นหาเลขที่เอกสารหรือการดำเนินการ" style="flex:1 1 300px"></div>
+<div id="histOut"></div>
+</section>
+</main>
+</div>
+
+<dialog id="dlg"><h3 id="dlgT" style="margin-top:0"></h3><div id="dlgB"></div><div class="right"><button class="btn" id="dlgNo">ยกเลิก</button><button class="btn pri" id="dlgYes">ยืนยัน</button></div></dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+const {C,LV,esc,api,errText,parseBE,fmtBE,today,daysFromToday}=DC;
+const $=i=>document.getElementById(i);
+const S={token:'',name:'',data:null,preview:[]};
+const store={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){}}};
+const msg=(el,t,kind)=>{$(el).innerHTML=t?`<div class="msg ${kind||''}">${t}</div>`:''};
+const call=async(action,p)=>{try{return await api(action,Object.assign({token:S.token},p||{}),true)}catch(err){if(err.code==='UNAUTHORIZED')showLogin(errText(err.code));throw err}};
+function confirmBox(title,html){return new Promise(res=>{$('dlgT').textContent=title;$('dlgB').innerHTML=html;const d=$('dlg');
+ const done=v=>{d.close();$('dlgYes').onclick=$('dlgNo').onclick=null;res(v)};$('dlgYes').onclick=()=>done(true);$('dlgNo').onclick=()=>done(false);d.oncancel=()=>done(false);d.showModal()})}
+const stTag=s=>`<span class="tag ${s==='ใช้งาน'?'ok':s==='รอขึ้นทะเบียน'?'warn':s==='รอยกเลิก'?'bad':''}">${esc(s)}</span>`;
+
+/* ---------- login ---------- */
+function showLogin(t){S.token='';store.set('dc_token',null);$('app').hidden=true;$('logout').hidden=true;$('who').textContent='';$('loginBox').hidden=false;msg('lmsg',t?esc(t):'',t?'bad':'')}
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();
+ if(!C.API_URL)return msg('lmsg',esc(errText('NO_API')),'bad');
+ msg('lmsg','<span class="spin"></span> กำลังตรวจสอบ');
+ try{const r=await api('login',{name:$('lname').value,password:$('lpass').value},true);S.token=r.token;S.name=r.name;store.set('dc_token',r.token);store.set('dc_name',r.name);$('lpass').value='';start()}
+ catch(err){msg('lmsg',esc(errText(err.code||'NETWORK',err.detail)),'bad')}});
+$('logout').addEventListener('click',async()=>{try{await call('logout')}catch(e){}showLogin('')});
+
+async function start(){
+ $('loginBox').hidden=true;$('app').hidden=false;$('logout').hidden=false;$('who').textContent=S.name;
+ route();await loadData();
+}
+async function loadData(){
+ msg('dueList','<span class="spin"></span> กำลังโหลด');
+ try{S.data=await call('adminData');renderReview();
+  $('sheetLink').href=S.data.sheetUrl;$('sheetLink').hidden=false;
+  $('inboxLink').href='https://drive.google.com/drive/folders/'+S.data.folders.inbox;
+  $('codes').innerHTML=S.data.docs.filter(d=>d.st!=='ยกเลิก').map(d=>`<option value="${esc(d.base)}">${esc(d.name)}</option>`).join('');
+ }catch(err){msg('dueList',esc(errText(err.code||'NETWORK',err.detail)),'bad')}
+}
+$('reload').addEventListener('click',loadData);
+
+/* ---------- tabs ---------- */
+const TABS=['review','import','scan','cancel','history'];
+function route(){const t=TABS.includes(location.hash.slice(1))?location.hash.slice(1):'review';
+ document.querySelectorAll('section[data-tab]').forEach(s=>s.classList.toggle('on',s.dataset.tab===t));
+ document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+t)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ if(t==='history'&&S.token)loadHistory();}
+addEventListener('hashchange',route);
+
+/* ---------- review ---------- */
+function table(rows,cols){if(!rows.length)return '<p class="muted">ไม่มีรายการ</p>';
+ return `<div class="scroll"><table class="stack"><thead><tr>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td>${c[1](r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+function renderReview(){
+ const D=S.data,t=$('rType').value,warn=D.warnDays;
+ if($('rType').options.length===1)Object.keys(LV).filter(k=>D.docs.some(d=>d.t===k)).forEach(k=>$('rType').add(new Option(k+' '+LV[k][0],k)));
+ const docs=D.docs.filter(d=>!t||d.t===t);
+ const act=docs.filter(d=>d.st==='ใช้งาน');
+ const withDays=act.map(d=>Object.assign({days:daysFromToday(d.due)},d));
+ const over=withDays.filter(d=>d.days!=null&&d.days<0),soon=withDays.filter(d=>d.days!=null&&d.days>=0&&d.days<=warn);
+ const pend=docs.filter(d=>d.st==='รอขึ้นทะเบียน'),canc=docs.filter(d=>d.st==='รอยกเลิก');
+ const noFile=act.filter(d=>!d.file).length;
+ $('kpis').innerHTML=[['ใช้งาน',act.length,''],['เลยกำหนดทบทวน',over.length,over.length?'hot':''],['ครบกำหนดใน '+warn+' วัน',soon.length,soon.length?'mid':''],['รอขึ้นทะเบียน',pend.length,''],['รอยกเลิก',canc.length,''],['ยังไม่เชื่อมไฟล์',noFile,noFile?'mid':''],['ไฟล์ใน Inbox',D.inboxCount<0?'-':D.inboxCount,'']]
+  .map(k=>`<div class="kpi ${k[2]}"><b>${k[1]}</b>${k[0]}</div>`).join('');
+ const due=over.concat(soon).sort((a,b)=>a.days-b.days);
+ $('dueTitle').textContent='ครบกำหนดทบทวนภายใน '+warn+' วัน และเลยกำหนด ('+due.length+')';
+ $('dueList').innerHTML=table(due,[['เลขที่',d=>`<span class="code">${esc(d.code)}</span>`],['ชื่อเอกสาร',d=>esc(d.name)],['ครบกำหนด',d=>esc(d.due)],['เหลือ',d=>d.days<0?`<span class="tag bad">เลย ${-d.days} วัน</span>`:`<span class="tag warn">${d.days} วัน</span>`],['ไฟล์',d=>d.file?'มี':'<span class="tag warn">ยังไม่เชื่อม</span>']]);
+ $('pendList').innerHTML=table(pend,[['เลขที่',d=>`<span class="code">${esc(d.code)}</span>`],['ชื่อเอกสาร',d=>esc(d.name)],['หมายเหตุ',d=>esc(d.note)]]);
+ $('cancList').innerHTML=table(canc,[['เลขที่',d=>`<span class="code">${esc(d.code)}</span>`],['ชื่อเอกสาร',d=>esc(d.name)],['วันที่ยกเลิก',d=>esc(d.cancel)]]);
+ const chk=docs.filter(d=>d.check);
+ $('checkList').innerHTML=table(chk,[['เลขที่',d=>`<span class="code">${esc(d.code)}</span>`],['สถานะ',d=>stTag(d.st)],['สิ่งที่ต้องตรวจสอบ',d=>esc(d.check)]]);
+}
+$('rType').addEventListener('change',renderReview);
+$('exportBtn').addEventListener('click',()=>{
+ if(!window.XLSX)return alertMsg('โหลดตัวสร้าง Excel ไม่สำเร็จ');
+ const head=['ประเภท','เลขที่เอกสาร','รหัสเอกสาร','Rev','ชื่อเอกสาร','อ้างอิง QP/WI','วันที่เริ่มใช้','วันครบกำหนดทบทวน','สถานะ','วันที่ยกเลิก','ประวัติการแก้ไข/ทบทวน','หมายเหตุ'];
+ const order=Object.keys(LV);
+ const rows=S.data.docs.slice().sort((a,b)=>order.indexOf(a.t)-order.indexOf(b.t)||a.base.localeCompare(b.base)).map(d=>[d.t,d.code,d.base,d.rev,d.name,d.ref,d.start,d.due,d.st,d.cancel,d.hist,d.note]);
+ const wb=XLSX.utils.book_new();
+ const all=XLSX.utils.aoa_to_sheet([head,...rows]);all['!cols']=[6,18,15,5,60,18,12,12,12,12,30,30].map(w=>({wch:w}));
+ XLSX.utils.book_append_sheet(wb,all,'ทั้งหมด');
+ order.forEach(t=>{const r=rows.filter(x=>x[0]===t&&x[8]!=='ยกเลิก');if(r.length){const s=XLSX.utils.aoa_to_sheet([head,...r]);s['!cols']=all['!cols'];XLSX.utils.book_append_sheet(wb,s,t)}});
+ XLSX.writeFile(wb,'Master_list_'+fmtBE(today()).replace(/\//g,'-')+'.xlsx');
+});
+async function alertMsg(t){$('dlgNo').hidden=true;await confirmBox('แจ้งเตือน',esc(t));$('dlgNo').hidden=false}
+
+/* ---------- import ---------- */
+$('startDate').value=fmtBE(today());
+function dueHint(){const d=parseBE($('startDate').value);$('dueHint').textContent=d?'ครบกำหนดทบทวน '+fmtBE(new Date(d.getFullYear()+1,d.getMonth(),d.getDate()-1)):'ใส่วันที่แบบ วว/ดด/ปปปป'}
+$('startDate').addEventListener('input',dueHint);dueHint();
+const drop=$('drop');
+['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>upload([...e.dataTransfer.files]));
+$('files').addEventListener('change',e=>{upload([...e.target.files]);e.target.value=''});
+const toB64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(f)});
+async function upload(files){
+ files=files.filter(f=>/\.pdf$/i.test(f.name));
+ if(!files.length)return msg('upMsg','เลือกได้เฉพาะไฟล์ PDF','bad');
+ let ok=0,bad=[];
+ for(let i=0;i<files.length;i++){
+  msg('upMsg',`<span class="spin"></span> กำลังอัปโหลด ${i+1}/${files.length}: ${esc(files[i].name)}`);
+  try{if(files[i].size>20*1024*1024)throw {code:'FILE_TOO_LARGE'};await call('upload',{fileName:files[i].name,b64:await toB64(files[i])});ok++}
+  catch(err){bad.push(files[i].name+' ('+errText(err.code||'NETWORK')+')')}
+ }
+ msg('upMsg',`อัปโหลดเข้า Inbox แล้ว ${ok} ไฟล์`+(bad.length?'<br>ไม่สำเร็จ: '+bad.map(esc).join('<br>'):''),bad.length?'bad':'ok');
+ if(ok)checkInbox();
+}
+const ACT={review:['ทบทวน ไม่แก้ไข',''],revise:['แก้ไข Rev ใหม่','new'],'new':['เอกสารใหม่','ok'],register:['ขึ้นทะเบียน','warn'],error:['ผิดปกติ','bad']};
+$('checkInbox').addEventListener('click',checkInbox);
+async function checkInbox(e){
+ if(e)msg('importResult','');
+ msg('prev','<span class="spin"></span> กำลังตรวจไฟล์ใน Inbox');
+ try{const r=await call('inboxPreview');S.preview=r.items;renderPreview()}catch(err){msg('prev',esc(errText(err.code||'NETWORK',err.detail)),'bad')}
+}
+function renderPreview(){
+ const it=S.preview;
+ if(!it.length)return msg('prev','ไม่มีไฟล์ใน Inbox');
+ const cnt=k=>it.filter(x=>x.action===k).length;
+ const sum=Object.keys(ACT).filter(k=>cnt(k)).map(k=>`<span class="tag ${ACT[k][1]}">${ACT[k][0]} ${cnt(k)}</span>`).join(' ');
+ $('prev').innerHTML=`<h3>ผลการตรวจ ${it.length} ไฟล์</h3><p>${sum}</p>
+ <div class="scroll"><table class="stack"><thead><tr><th><input type="checkbox" id="all" checked aria-label="เลือกทั้งหมด"></th><th>การดำเนินการ</th><th>เลขที่</th><th>ชื่อเอกสาร</th><th>Rev</th><th>วันที่เริ่มใช้ (ถ้าต่างจากค่าหลัก)</th></tr></thead><tbody>
+ ${it.map((x,i)=>`<tr><td>${x.action==='error'?'':`<input type="checkbox" class="pick" data-i="${i}" checked aria-label="เลือก">`}</td>
+ <td><span class="tag ${ACT[x.action][1]}">${ACT[x.action][0]}</span>${x.error?`<div class="muted" style="font-size:13px">${esc(x.error)}</div>`:''}</td>
+ <td class="code">${esc(x.code||'')}</td><td>${esc(x.name||x.fileName)}</td>
+ <td>${x.curRev!=null&&x.curRev!==''?esc(x.curRev)+' → ':''}${esc(x.rev||'')}</td>
+ <td>${x.action==='error'?'':`<input type="text" class="own" data-i="${i}" placeholder="${esc($('startDate').value)}">`}</td></tr>`).join('')}
+ </tbody></table></div>
+ <div class="row"><button class="btn pri" id="commit">ยืนยันนำเข้ารายการที่เลือก</button><span class="muted">ไฟล์ฉบับเดิมจะย้ายไป Obsolete และทะเบียนจะอัปเดตทันที</span></div><div id="commitMsg"></div>`;
+ $('all').addEventListener('change',e=>document.querySelectorAll('.pick').forEach(c=>c.checked=e.target.checked));
+ $('commit').addEventListener('click',commit);
+}
+async function commit(){
+ const start=$('startDate').value.trim();
+ if(!parseBE(start))return msg('commitMsg',esc(errText('BAD_DATE')),'bad');
+ const picks=[...document.querySelectorAll('.pick:checked')].map(c=>S.preview[+c.dataset.i]);
+ if(!picks.length)return msg('commitMsg','ยังไม่ได้เลือกรายการ','bad');
+ const starts={};let badDate=false;
+ document.querySelectorAll('.own').forEach(inp=>{const v=inp.value.trim();if(v){if(!parseBE(v))badDate=true;starts[S.preview[+inp.dataset.i].fileId]=v}});
+ if(badDate)return msg('commitMsg',esc(errText('BAD_DATE')),'bad');
+ const by=k=>picks.filter(x=>x.action===k).length;
+ const ok=await confirmBox('ยืนยันการนำเข้า '+picks.length+' รายการ',`<p>วันที่เริ่มใช้ ${esc(start)}${Object.keys(starts).length?' (มี '+Object.keys(starts).length+' รายการใช้วันที่อื่น)':''}</p><p>${Object.keys(ACT).filter(by).map(k=>esc(ACT[k][0])+' '+by(k)).join(' · ')}</p>`);
+ if(!ok)return;
+ $('commit').disabled=true;msg('commitMsg','<span class="spin"></span> กำลังบันทึก อาจใช้เวลาหลายนาทีถ้ามีไฟล์มาก');
+ try{const r=await call('inboxCommit',{start,starts,fileIds:picks.map(x=>x.fileId)});
+  msg('importResult',`นำเข้าสำเร็จ ${r.done.length} รายการ`+(r.failed.length?'<br>ไม่สำเร็จ: '+r.failed.map(f=>esc(f.code+' '+f.error)).join('<br>'):''),r.failed.length?'bad':'ok');
+  await loadData();await checkInbox();$('importResult').scrollIntoView({block:'center'});
+ }catch(err){msg('commitMsg',esc(errText(err.code||'NETWORK',err.detail)),'bad');$('commit').disabled=false}
+}
+
+/* ---------- scan ---------- */
+$('scanBtn').addEventListener('click',()=>scan(false));
+async function scan(apply){
+ msg('scanOut','<span class="spin"></span> กำลังสแกนโฟลเดอร์');
+ try{const r=await call('scan',{apply});
+  $('scanOut').innerHTML=`${apply?`<div class="msg ok">บันทึก File ID แล้ว ${r.matched.length} รายการ</div>`:''}
+  <p>ตรวจไฟล์ PDF ${r.scanned} ไฟล์</p>
+  <h3>จับคู่ได้ ${r.matched.length} รายการ</h3>${table(r.matched,[['เลขที่',x=>`<span class="code">${esc(x.code)}</span>`],['ไฟล์',x=>esc(x.fileName)]])}
+  ${!apply&&r.matched.length?'<div class="row"><button class="btn pri" id="scanApply">บันทึก File ID '+r.matched.length+' รายการ</button></div>':''}
+  <h3>เอกสารในทะเบียนที่ยังหาไฟล์ไม่เจอ ${r.missing.length} รายการ</h3>${table(r.missing,[['เลขที่',x=>`<span class="code">${esc(x.code)}</span>`],['ชื่อ',x=>esc(x.name)],['สถานะ',x=>stTag(x.st)]])}
+  <h3>ไฟล์ที่ไม่ตรงกับทะเบียน ${r.unmatchedFiles.length} ไฟล์</h3><p class="muted">มักเป็นไฟล์ฉบับเก่า หรือ Rev ในชื่อไฟล์ไม่ตรงกับทะเบียน</p>${table(r.unmatchedFiles,[['รหัสในชื่อไฟล์',x=>`<span class="code">${esc(x.code)}</span>`],['ไฟล์',x=>esc(x.fileName)]])}`;
+  const b=$('scanApply');if(b)b.addEventListener('click',async()=>{b.disabled=true;await scan(true);loadData()});
+ }catch(err){msg('scanOut',esc(errText(err.code||'NETWORK',err.detail)),'bad')}
+}
+
+/* ---------- cancel ---------- */
+$('cDate').value=fmtBE(today());
+$('cCode').addEventListener('input',()=>{const v=$('cCode').value.trim().toUpperCase();const d=S.data&&S.data.docs.find(x=>(x.base===v||x.code===v)&&x.st!=='ยกเลิก');$('cName').textContent=d?d.code+' · '+d.name+' · '+d.st:''});
+$('cancelForm').addEventListener('submit',async e=>{e.preventDefault();
+ const code=$('cCode').value.trim().toUpperCase(),date=$('cDate').value.trim();
+ const d=S.data.docs.find(x=>(x.base===code||x.code===code)&&x.st!=='ยกเลิก');
+ if(!d)return msg('cMsg','ไม่พบเอกสารนี้ หรือยกเลิกไปแล้ว','bad');
+ if(!parseBE(date))return msg('cMsg',esc(errText('BAD_DATE')),'bad');
+ if(!await confirmBox('ยืนยันยกเลิกเอกสาร',`<p><b>${esc(d.code)}</b> ${esc(d.name)}</p><p>วันที่ยกเลิก ${esc(date)}</p>`))return;
+ msg('cMsg','<span class="spin"></span> กำลังบันทึก');
+ try{const r=await call('cancel',{code,date,reason:$('cReason').value});msg('cMsg',esc(r.code)+' เปลี่ยนสถานะเป็น "'+esc(r.status)+'" แล้ว','ok');$('cCode').value='';$('cReason').value='';$('cName').textContent='';loadData()}
+ catch(err){msg('cMsg',esc(errText(err.code||'NETWORK',err.detail)),'bad')}
+});
+
+/* ---------- history ---------- */
+let hist=[];
+async function loadHistory(){msg('histOut','<span class="spin"></span> กำลังโหลด');try{hist=(await call('history',{limit:1000})).rows;renderHist()}catch(err){msg('histOut',esc(errText(err.code||'NETWORK',err.detail)),'bad')}}
+function renderHist(){const q=$('hq').value.trim().toLowerCase();const rows=hist.filter(r=>!q||r.join(' ').toLowerCase().includes(q));
+ $('histOut').innerHTML=table(rows.slice(0,500),[['เวลา',r=>esc(r[0])],['เลขที่',r=>`<span class="code">${esc(r[1])}</span>`],['การดำเนินการ',r=>esc(r[2])],['Rev',r=>esc(r[3]?r[3]+(r[4]?' → '+r[4]:''):r[4])],['วันที่มีผล',r=>esc(r[5])],['ผู้ดำเนินการ',r=>esc(r[8])],['หมายเหตุ',r=>esc(r[9])]])}
+$('hq').addEventListener('input',renderHist);
+
+/* ---------- boot ---------- */
+S.token=store.get('dc_token')||'';S.name=store.get('dc_name')||'';
+if(!C.API_URL){$('loginBox').hidden=false;msg('lmsg',esc(errText('NO_API')),'bad')}
+else if(S.token)start();else showLogin('');
+}
+</script>
+</body></html>

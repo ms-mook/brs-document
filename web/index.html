@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>เอกสารคุณภาพ</title>
+<meta name="claude:search" content="หน้ารวมเอกสารคุณภาพของหน่วยงาน แสดงจำนวนเอกสารที่ใช้งานแยกตามระดับ และค้นหาเอกสารตามรหัสหรือชื่อ กดเปิดเอกสารฉบับปัจจุบันเพื่ออ่านหรือพิมพ์">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;700&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<script src="/config.js"></script><script src="/common.js"></script>
+</head><body>
+
+<style>
+header{background:var(--band);color:#fff;padding:32px 0 28px}
+header p{margin:0;color:#bfe0e6;font-size:15px}
+h1{margin:6px 0 16px;font-size:clamp(30px,5vw,48px);line-height:1.08;font-weight:700}
+.big{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.big .n{font-size:clamp(56px,10vw,96px);line-height:1;font-weight:700}
+.big span{font-size:18px;color:#dbeef1}
+.bar{display:flex;height:16px;border-radius:8px;overflow:hidden;margin:20px 0 10px;background:#ffffff22}
+.bar i{display:block;height:100%}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
+.tile{all:unset;cursor:pointer;background:#ffffff14;border:2px solid transparent;border-radius:12px;padding:14px 16px;min-height:44px}
+.tile:hover{background:#ffffff22}.tile[aria-pressed=true]{border-color:#fff;background:#ffffff26}
+.tile b{display:block;font:700 34px/1.1 "IBM Plex Sans Thai",sans-serif}
+.tile .k{display:flex;align-items:center;gap:8px;font-weight:600}
+.tile .k i{width:12px;height:12px;border-radius:3px}
+.tile small{display:block;color:#cfe6ea;font-size:13px;margin-top:2px}
+.toplink{float:right;color:#cfe6ea;font-size:14px}
+</style>
+<header><div class="w">
+<a class="toplink" href="/admin.html">สำหรับผู้คุมเอกสาร</a>
+<p id="unit"></p>
+<h1>เอกสารคุณภาพที่ใช้งานอยู่</h1>
+<div class="big"><span class="n" id="total">…</span><span id="totalSub">กำลังโหลดข้อมูล</span></div>
+<div class="bar" id="bar"></div>
+<div class="tiles" id="tiles"></div>
+</div></header>
+
+<style>
+.tools{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 0}
+.tools .w{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#q{flex:1 1 300px;height:48px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:20px;padding:0 14px;height:44px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#cnt{color:var(--mut);font-size:14px;width:100%}
+</style>
+<div class="tools"><div class="w">
+<input id="q" type="search" placeholder="ค้นหารหัสหรือชื่อเอกสาร เช่น FM-CL-05-034, เสมหะ" aria-label="ค้นหาเอกสาร" autocomplete="off">
+<span id="chips"></span>
+<button class="chip" id="newOnly" aria-pressed="false">แก้ไขใหม่</button>
+<div id="cnt" aria-live="polite"></div>
+</div></div>
+
+<style>
+main{padding:8px 0 40px}
+.grp h2{font-size:20px;margin:26px 0 6px;display:flex;gap:10px;align-items:center}
+.grp h2 i{width:14px;height:14px;border-radius:4px}
+.grp h2 small{font-weight:400;color:var(--mut);font-size:15px}
+.doc{border-bottom:1px solid var(--line)}
+.doc>button{all:unset;cursor:pointer;display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:14px;align-items:start;padding:12px 6px;width:100%;box-sizing:border-box}
+.doc>button:hover{background:var(--soft)}
+.doc>button:focus-visible{outline:3px solid var(--acc)}
+.code{font:600 14px/1.5 "IBM Plex Sans Thai",sans-serif;color:var(--link)}
+.det{display:none;padding:4px 6px 16px 170px;font-size:15px;color:var(--mut)}
+.doc.open .det{display:block}
+.det dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0 0 10px}
+.det dd{margin:0;color:var(--ink)}
+.rel a{cursor:pointer;text-decoration:underline}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+mark{background:#ffe08a;color:#101b1f;border-radius:3px}
+@media(max-width:640px){.doc>button{grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}.code{grid-column:1/-1}.det{padding-left:6px}}
+.empty{padding:40px 0;color:var(--mut);text-align:center}
+footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mut);font-size:14px}
+</style>
+<main class="w" id="list"><p class="empty"><span class="spin"></span> กำลังโหลดรายการเอกสาร</p></main>
+<footer><div class="w" id="foot"></div></footer>
+
+<script>
+{
+const {C,LV,esc,api,errText,daysFromToday,norm}=DC;
+const $=i=>document.getElementById(i);
+$('unit').textContent=[C.UNIT_NAME,C.DEPT_NAME].filter(Boolean).join(' · ');
+let docs=[],meta={},type='',q='',newOnly=false;
+const isNew=d=>{const n=daysFromToday(d.changed);return n!=null&&n<=0&&n>=-30};
+const hl=(s,w)=>{s=String(s||'');if(!w)return esc(s);const ns=norm(s),i=ns.indexOf(w);if(i<0)return esc(s);
+ let k=-1,a=-1,b=-1;for(let j=0;j<s.length;j++){if(/\s/.test(s[j]))continue;k++;if(k===i)a=j;if(k===i+w.length-1){b=j+1;break}}
+ return a<0||b<0?esc(s):esc(s.slice(0,a))+'<mark>'+esc(s.slice(a,b))+'</mark>'+esc(s.slice(b))};
+const types=()=>Object.keys(LV).filter(t=>docs.some(d=>d.t===t));
+function related(d){
+ if(d.t==='WI'||d.t==='QP')return docs.filter(x=>x!==d&&x.ref&&x.ref.includes(d.base));
+ return docs.filter(x=>(x.t==='WI'||x.t==='QP')&&d.ref&&d.ref.includes(x.base));
+}
+function head(){
+ const ts=types(),by=t=>docs.filter(d=>d.t===t).length;
+ $('total').textContent=docs.length;
+ $('totalSub').textContent='ฉบับ แบ่งเป็น '+ts.length+' ระดับ';
+ $('bar').innerHTML=ts.map(t=>`<i style="width:${by(t)/docs.length*100}%;background:${LV[t][1]}" title="${t} ${by(t)}"></i>`).join('');
+ $('tiles').innerHTML=ts.map(t=>`<button class="tile" data-t="${t}" aria-pressed="false"><span class="k"><i style="background:${LV[t][1]}"></i>${t}</span><b>${by(t)}</b><small>${LV[t][0]}</small></button>`).join('');
+ $('chips').innerHTML=['',...ts].map(t=>`<button class="chip" data-t="${t}" aria-pressed="false">${t||'ทั้งหมด'}</button>`).join(' ');
+ const nNew=docs.filter(isNew).length;
+ $('newOnly').hidden=!nNew;$('newOnly').textContent='แก้ไขใหม่ ('+nNew+')';
+ $('foot').textContent='ข้อมูล ณ '+(meta.updated||'-')+' · แสดงเฉพาะฉบับที่ใช้งานอยู่'+(meta.pending?' · มีเอกสารรอขึ้นทะเบียน '+meta.pending+' ฉบับ (ยังไม่แสดง)':'')+(meta.demo?' · ข้อมูลตัวอย่าง: ยังไม่ได้เชื่อมระบบ':'');
+}
+function row(d,w){
+ const rel=related(d),link='/d/'+encodeURIComponent(d.base);
+ const badge=d.st==='รอยกเลิก'?`<span class="tag bad">รอยกเลิก ${esc(d.cancel)}</span>`:isNew(d)?'<span class="tag new">แก้ไขใหม่</span>':`<span class="tag">Rev ${esc(d.rev)}</span>`;
+ return `<div class="doc" id="d-${esc(d.base)}"><button aria-expanded="false"><span class="code">${hl(d.code,w)}</span><span>${hl(d.name,w)}</span>${badge}</button>
+ <div class="det"><dl><dt>วันที่เริ่มใช้</dt><dd>${esc(d.start||'-')}</dd><dt>ครบกำหนดทบทวน</dt><dd>${esc(d.due||'-')}</dd>${d.ref?`<dt>อ้างอิง</dt><dd>${esc(d.ref)}</dd>`:''}</dl>
+ ${rel.length?`<p class="rel">${d.t==='WI'||d.t==='QP'?'เอกสารที่ใช้ร่วมกัน':'อยู่ภายใต้'}: ${rel.map(x=>`<a data-go="${esc(x.base)}">${esc(x.code)}</a>`).join(', ')}</p>`:''}
+ <div class="acts">${d.hasFile?`<a class="btn pri" href="${link}">เปิดเอกสาร</a>`:'<span class="tag">ยังไม่ได้เชื่อมไฟล์</span>'}<button class="btn" data-copy="${link}">คัดลอกลิงก์</button></div></div></div>`;
+}
+function render(){
+ const w=norm(q);
+ const list=docs.filter(d=>(!type||d.t===type)&&(!newOnly||isNew(d))&&(!w||norm(d.code+' '+d.name+' '+d.ref).includes(w)));
+ $('cnt').textContent=`พบ ${list.length} จาก ${docs.length} ฉบับ`;
+ $('list').innerHTML=list.length?types().map(t=>{const g=list.filter(d=>d.t===t);return g.length?`<section class="grp"><h2><i style="background:${LV[t][1]}"></i>${t} ${LV[t][0]} <small>${g.length} ฉบับ</small></h2>${g.map(d=>row(d,w)).join('')}</section>`:''}).join(''):'<p class="empty">ไม่พบเอกสารที่ตรงกับคำค้น ลองพิมพ์รหัสบางส่วน เช่น 005 หรือคำในชื่อเอกสาร</p>';
+ document.querySelectorAll('.chip[data-t]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===type)));
+ document.querySelectorAll('.tile').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===type)));
+ $('newOnly').setAttribute('aria-pressed',String(newOnly));
+}
+document.addEventListener('click',async e=>{
+ const tb=e.target.closest('[data-t]');
+ if(tb){type=tb.classList.contains('tile')&&type===tb.dataset.t?'':tb.dataset.t;render();if(tb.classList.contains('tile'))document.querySelector('.tools').scrollIntoView({block:'start'});return}
+ if(e.target.closest('#newOnly')){newOnly=!newOnly;render();return}
+ const cp=e.target.closest('[data-copy]');
+ if(cp){const url=new URL(cp.dataset.copy,location.href).href;try{await navigator.clipboard.writeText(url);cp.textContent='คัดลอกแล้ว'}catch(err){cp.textContent=url}setTimeout(()=>cp.textContent='คัดลอกลิงก์',2500);return}
+ const g=e.target.closest('[data-go]');
+ if(g){q='';$('q').value='';type='';newOnly=false;render();const el=$('d-'+g.dataset.go);if(el){el.classList.add('open');el.firstElementChild.setAttribute('aria-expanded','true');el.scrollIntoView({block:'center'})}return}
+ const b=e.target.closest('.doc>button');
+ if(b){const o=b.parentElement.classList.toggle('open');b.setAttribute('aria-expanded',String(o))}
+});
+$('q').addEventListener('input',e=>{q=e.target.value;render()});
+addEventListener('claude:export',e=>e.detail.setRows('#list',docs.map(d=>({'ระดับ':d.t,'เลขที่เอกสาร':d.code,'ชื่อเอกสาร':d.name,'อ้างอิง':d.ref,'วันที่เริ่มใช้':d.start,'ครบกำหนดทบทวน':d.due,'สถานะ':d.st}))));
+async function load(){
+ try{
+  meta=C.API_URL?await api('list'):await (await fetch('/demo-data.json')).json();
+  docs=meta.docs||[];head();render();
+ }catch(err){$('list').innerHTML=`<div class="msg bad">${esc(errText(err.code||'NETWORK',err.detail))}</div><button class="btn" onclick="location.reload()">ลองใหม่</button>`;$('totalSub').textContent='โหลดข้อมูลไม่สำเร็จ'}
+}
+load();
+}
+</script>
+</body></html>
