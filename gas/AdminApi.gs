@@ -37,7 +37,7 @@ function adminLogin_(p) {
   if (fails >= 5) throw new Error('TOO_MANY_ATTEMPTS');
   var expected = PropertiesService.getScriptProperties().getProperty('ADMIN_PASSWORD');
   if (!expected) throw new Error('ADMIN_PASSWORD_NOT_SET');
-  if (!safeEqual_(pass, expected)) {
+  if (!safeEqual_(pass.trim(), String(expected).trim())) {
     cache.put(failKey, String(fails + 1), 600);
     log_(name, 'login_failed', '');
     throw new Error('BAD_LOGIN');

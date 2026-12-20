@@ -1,5 +1,6 @@
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1416);--ink:light-dark(#101b1f,#e8f0f1);--mut:light-dark(#5b6b70,#93a6ab);--line:light-dark(#dfe7e9,#24323a);--band:light-dark(#0f4c5c,#0b2f39);--acc:#c8102e;--soft:light-dark(#f2f7f8,#141e22);--link:light-dark(#0f4c5c,#7fc7d4);--ok:light-dark(#e2f2e6,#16301f);--okt:light-dark(#1e6b34,#8fd6a3);--warn:light-dark(#fff3d1,#3a2f10);--warnt:light-dark(#7a5a00,#f0cd6b);--bad:light-dark(#fde8eb,#3b1218);--badt:light-dark(#a10d25,#ff9aa9)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+[hidden]{display:none!important}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Sarabun,"IBM Plex Sans Thai",sans-serif;overflow-x:clip}
 h1,h2,h3,.n{font-family:"IBM Plex Sans Thai",Sarabun,sans-serif}
