@@ -1,0 +1,6 @@
+# ใช้เมื่อ Cloudflare Pages ตั้ง Build output directory เป็นรากของ repo
+# ส่งทุกคำขอไปที่ไฟล์ในโฟลเดอร์ web/ (ไฟล์อื่นใน repo จะไม่ถูกเปิดเผย)
+/d/*    /web/viewer   200
+/admin  /web/admin    200
+/       /web/         200
+/*      /web/:splat   200
