@@ -24,10 +24,11 @@ h1{margin:6px 0 16px;font-size:clamp(30px,5vw,48px);line-height:1.08;font-weight
 .tile .k{display:flex;align-items:center;gap:8px;font-weight:600}
 .tile .k i{width:12px;height:12px;border-radius:3px}
 .tile small{display:block;color:#cfe6ea;font-size:13px;margin-top:2px}
-.toplink{float:right;color:#cfe6ea;font-size:14px}
+.toplink{float:right;color:#cfe6ea;font-size:14px;margin-left:12px}
+@media(max-width:600px){header{padding:18px 0 16px}h1{margin:4px 0 8px}.big .n{font-size:52px}.bar{margin:12px 0 6px;height:10px}.tile{padding:10px 12px}.tile b{font-size:26px}}
 </style>
 <header><div class="w">
-<a class="toplink" href="/admin.html">สำหรับผู้คุมเอกสาร</a>
+<a class="toplink" href="/admin">สำหรับผู้คุมเอกสาร</a>
 <p id="unit"></p>
 <h1>เอกสารคุณภาพที่ใช้งานอยู่</h1>
 <div class="big"><span class="n" id="total">…</span><span id="totalSub">กำลังโหลดข้อมูล</span></div>
@@ -44,7 +45,7 @@ h1{margin:6px 0 16px;font-size:clamp(30px,5vw,48px);line-height:1.08;font-weight
 #cnt{color:var(--mut);font-size:14px;width:100%}
 </style>
 <div class="tools"><div class="w">
-<input id="q" type="search" placeholder="ค้นหารหัสหรือชื่อเอกสาร เช่น FM-CL-05-034, เสมหะ" aria-label="ค้นหาเอกสาร" autocomplete="off">
+<input id="q" type="search" placeholder="ค้นหารหัสหรือชื่อเอกสาร" aria-label="ค้นหาเอกสาร" autocomplete="off">
 <span id="chips"></span>
 <button class="chip" id="newOnly" aria-pressed="false">แก้ไขใหม่</button>
 <div id="cnt" aria-live="polite"></div>
@@ -82,7 +83,7 @@ $('unit').textContent=[C.UNIT_NAME,C.DEPT_NAME].filter(Boolean).join(' · ');
 let docs=[],meta={},type='',q='',newOnly=false;
 const isNew=d=>{const n=daysFromToday(d.changed);return n!=null&&n<=0&&n>=-30};
 const hl=(s,w)=>{s=String(s||'');if(!w)return esc(s);const ns=norm(s),i=ns.indexOf(w);if(i<0)return esc(s);
- let k=-1,a=-1,b=-1;for(let j=0;j<s.length;j++){if(/\s/.test(s[j]))continue;k++;if(k===i)a=j;if(k===i+w.length-1){b=j+1;break}}
+ let k=-1,a=-1,b=-1;for(let j=0;j<s.length;j++){if(/[\s\-\u2013]/.test(s[j]))continue;k++;if(k===i)a=j;if(k===i+w.length-1){b=j+1;break}}
  return a<0||b<0?esc(s):esc(s.slice(0,a))+'<mark>'+esc(s.slice(a,b))+'</mark>'+esc(s.slice(b))};
 const types=()=>Object.keys(LV).filter(t=>docs.some(d=>d.t===t));
 function related(d){
@@ -110,7 +111,7 @@ function row(d,w){
 }
 function render(){
  const w=norm(q);
- const list=docs.filter(d=>(!type||d.t===type)&&(!newOnly||isNew(d))&&(!w||norm(d.code+' '+d.name+' '+d.ref).includes(w)));
+ const list=docs.filter(d=>(!type||d.t===type)&&(!newOnly||isNew(d))&&(!w||(norm(d.code).includes(w)||norm(d.name).includes(w))));
  $('cnt').textContent=`พบ ${list.length} จาก ${docs.length} ฉบับ`;
  $('list').innerHTML=list.length?types().map(t=>{const g=list.filter(d=>d.t===t);return g.length?`<section class="grp"><h2><i style="background:${LV[t][1]}"></i>${t} ${LV[t][0]} <small>${g.length} ฉบับ</small></h2>${g.map(d=>row(d,w)).join('')}</section>`:''}).join(''):'<p class="empty">ไม่พบเอกสารที่ตรงกับคำค้น ลองพิมพ์รหัสบางส่วน เช่น 005 หรือคำในชื่อเอกสาร</p>';
  document.querySelectorAll('.chip[data-t]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===type)));
@@ -122,7 +123,7 @@ document.addEventListener('click',async e=>{
  if(tb){type=tb.classList.contains('tile')&&type===tb.dataset.t?'':tb.dataset.t;render();if(tb.classList.contains('tile'))document.querySelector('.tools').scrollIntoView({block:'start'});return}
  if(e.target.closest('#newOnly')){newOnly=!newOnly;render();return}
  const cp=e.target.closest('[data-copy]');
- if(cp){const url=new URL(cp.dataset.copy,location.href).href;try{await navigator.clipboard.writeText(url);cp.textContent='คัดลอกแล้ว'}catch(err){cp.textContent=url}setTimeout(()=>cp.textContent='คัดลอกลิงก์',2500);return}
+ if(cp){const url=new URL(cp.dataset.copy,location.href).href;let ok=true;try{await navigator.clipboard.writeText(url)}catch(err){ok=false}if(ok){cp.textContent='คัดลอกแล้ว';setTimeout(()=>cp.textContent='คัดลอกลิงก์',2500)}else{cp.outerHTML=`<input type="text" readonly value="${esc(url)}" aria-label="ลิงก์เอกสาร" style="flex:1 1 260px" onfocus="this.select()">`}return}
  const g=e.target.closest('[data-go]');
  if(g){q='';$('q').value='';type='';newOnly=false;render();const el=$('d-'+g.dataset.go);if(el){el.classList.add('open');el.firstElementChild.setAttribute('aria-expanded','true');el.scrollIntoView({block:'center'})}return}
  const b=e.target.closest('.doc>button');

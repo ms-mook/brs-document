@@ -46,7 +46,7 @@ const {esc,api,errText,fmtBE,today}=DC;
 const $=i=>document.getElementById(i);
 const m=location.pathname.match(/\/d\/([^\/?#]+)/);
 const code=decodeURIComponent((m&&m[1])||new URLSearchParams(location.search).get('c')||'').trim().toUpperCase();
-function fail(t){$('pages').innerHTML=`<div class="msg bad">${esc(t)}</div><p><a class="btn" href="/">กลับไปหน้ารวมเอกสาร</a></p>`;$('name').textContent='เปิดเอกสารไม่ได้'}
+function fail(t){$('pages').innerHTML=`<div class="msg bad">${esc(t)}</div><p><a class="btn" href="/">กลับไปหน้ารวมเอกสาร</a></p>`;if(!$('code').textContent)$('code').textContent=code;if($('name').textContent==='กำลังเปิดเอกสาร…')$('name').textContent='เปิดเอกสารไม่ได้'}
 async function run(){
  if(!code)return fail('ไม่ได้ระบุรหัสเอกสาร');
  if(!window.pdfjsLib)return fail('โหลดตัวแสดง PDF ไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่');

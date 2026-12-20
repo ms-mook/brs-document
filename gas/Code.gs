@@ -27,6 +27,15 @@ var PUBLIC_STATUSES = [STATUS.ACTIVE, STATUS.CANCELLING];
 var TYPES = ['QM', 'QP', 'WI', 'SD', 'CF', 'FM'];
 var CODE_RE = /^([A-Z]{2}-[A-Z]{2}-\d{2}-\d{3})-(\d{2})(?!\d)/;
 
+/** อ่านรหัส-Rev จากต้นชื่อไฟล์ (ไม่สนช่องว่างหน้า/ตัวพิมพ์เล็ก) คืน {base, rev, code, rest} หรือ null */
+function parseFileName_(name) {
+  var n = String(name || '').replace(/^[\s\u200b]+/, '');
+  var mm = CODE_RE.exec(n.toUpperCase());
+  if (!mm) return null;
+  var rest = n.slice(mm[0].length).replace(/(\.pdf)+$/i, '').replace(/^[\s_\-\u2013]+/, '').trim();
+  return { base: mm[1], rev: mm[2], code: mm[1] + '-' + mm[2], rest: rest };
+}
+
 /* ---------------- Web App entry ---------------- */
 
 function doGet(e) {
@@ -42,11 +51,13 @@ function doPost(e) {
 }
 
 function handle_(action, p) {
+  var isAdmin = false;
   try {
     var publicRoutes = { list: apiList_, pdf: apiPdf_, ping: function () { return { time: nowText_() }; } };
     if (publicRoutes[action]) return json_({ ok: true, data: publicRoutes[action](p) });
     var adminRoutes = adminRoutes_();
     if (adminRoutes[action]) {
+      isAdmin = true;
       if (action === 'login') return json_({ ok: true, data: adminRoutes.login(p) });
       var user = requireAdmin_(p.token);
       return json_({ ok: true, data: adminRoutes[action](p, user) });
@@ -56,7 +67,7 @@ function handle_(action, p) {
     var msg = String(err && err.message || err);
     var known = /^[A-Z_]+$/.test(msg);
     if (!known) console.error(err && err.stack || err);
-    return json_({ ok: false, error: known ? msg : 'SERVER_ERROR', detail: known ? '' : msg });
+    return json_({ ok: false, error: known ? msg : 'SERVER_ERROR', detail: known || !isAdmin ? '' : msg });
   }
 }
 
@@ -180,15 +191,19 @@ function columnLetter_(n) {
 function clearPublicCache_() { CacheService.getScriptCache().remove('public_list'); }
 
 /** อ่านค่าจากแท็บ Config (คอลัมน์ A = ชื่อ, B = ค่า) */
+var CONFIG_MEMO_ = null;
 function config_() {
+  if (CONFIG_MEMO_) return CONFIG_MEMO_;
   var sh = ss_().getSheetByName(SH.CONFIG);
   var out = {};
   if (!sh) return out;
   sh.getDataRange().getDisplayValues().forEach(function (r) { if (r[0]) out[String(r[0]).trim()] = String(r[1] || '').trim(); });
+  CONFIG_MEMO_ = out;
   return out;
 }
 
 function setConfig_(key, value, note) {
+  CONFIG_MEMO_ = null;
   var sh = ss_().getSheetByName(SH.CONFIG);
   var vals = sh.getDataRange().getDisplayValues();
   for (var i = 0; i < vals.length; i++) {
@@ -203,10 +218,15 @@ function setConfig_(key, value, note) {
 function parseBE_(s) {
   var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(s || '').trim());
   if (!m) return null;
-  var y = +m[3]; if (y > 2400) y -= 543;
+  var y = +m[3];
+  if (y < 2540 || y > 2700) return null; // รับเฉพาะปี พ.ศ. ที่สมเหตุสมผล
+  y -= 543;
   var d = new Date(y, +m[2] - 1, +m[1]);
   return d.getMonth() === +m[2] - 1 ? d : null;
 }
+
+/** วันที่ที่ผู้ใช้พิมพ์ → dd/mm/yyyy (พ.ศ.) มาตรฐาน หรือ '' ถ้าไม่ถูกต้อง */
+function normBE_(s) { var d = parseBE_(s); return d ? fmtBE_(d) : ''; }
 
 function fmtBE_(d) {
   return pad2_(d.getDate()) + '/' + pad2_(d.getMonth() + 1) + '/' + (d.getFullYear() + 543);
@@ -234,6 +254,13 @@ function nowText_() {
 function log_(user, action, detail) {
   try {
     var sh = ss_().getSheetByName(SH.LOG);
-    if (sh) sh.appendRow([nowText_(), user || '', action, typeof detail === 'string' ? detail : JSON.stringify(detail || '')]);
+    var d = typeof detail === 'string' ? detail : JSON.stringify(detail || '');
+    if (sh) sh.appendRow([nowText_(), safeCell_(user, 100), action, safeCell_(d, 1000)]);
   } catch (e) { console.error(e); }
+}
+
+/** กันข้อความที่ขึ้นต้นด้วย = + - @ ไม่ให้กลายเป็นสูตรในชีต และจำกัดความยาว */
+function safeCell_(v, max) {
+  var t = String(v == null ? '' : v).slice(0, max || 500);
+  return /^[=+\-@]/.test(t) ? "'" + t : t;
 }

@@ -105,7 +105,7 @@ const errors = [];
 
   // Admin
   pg = await page({ width: 1280, height: 900 });
-  await pg.goto(base + '/admin.html'); await pg.waitForSelector('#loginForm');
+  await pg.goto(base + '/admin'); await pg.waitForSelector('#loginForm');
   await pg.fill('#lname', 'Document control'); await pg.fill('#lpass', 'bad'); await pg.click('#loginForm button');
   await pg.waitForSelector('#lmsg .msg.bad'); check((await pg.textContent('#lmsg')).includes('ไม่ถูกต้อง'), 'bad login msg');
   await pg.fill('#lpass', 'pw'); await pg.click('#loginForm button');
@@ -122,7 +122,7 @@ const errors = [];
   await pg.click('a[href="#history"]'); await pg.waitForSelector('#histOut table'); await shot(pg, '09-admin-history');
   await pg.close();
   pg = await page({ width: 390, height: 844 });
-  await pg.goto(base + '/admin.html'); await pg.fill('#lname', 'm'); await pg.fill('#lpass', 'pw'); await pg.click('#loginForm button'); await pg.waitForSelector('.kpi');
+  await pg.goto(base + '/admin'); await pg.fill('#lname', 'm'); await pg.fill('#lpass', 'pw'); await pg.click('#loginForm button'); await pg.waitForSelector('.kpi');
   await shot(pg, '10-admin-mobile', { fullPage: false });
   const sw2 = await pg.evaluate(() => document.documentElement.scrollWidth); check(sw2 <= 390, 'admin no overflow mobile ' + sw2);
   await browser.close(); srv.close();

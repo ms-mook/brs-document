@@ -70,7 +70,7 @@ td input[type=text]{min-height:36px;width:120px;font-size:14px}
 <section data-tab="import">
 <h2>นำเข้าเอกสาร</h2>
 <p class="muted">ตั้งชื่อไฟล์ให้ขึ้นต้นด้วยรหัสและ Rev เช่น <b>FM-CL-05-001-02 ชื่อเอกสาร.pdf</b> แล้วอัปโหลด หรือวางไฟล์ลงโฟลเดอร์ <a id="inboxLink" target="_blank" rel="noopener">Inbox</a> ใน Drive</p>
-<label class="drop" id="drop"><input type="file" id="files" accept="application/pdf,.pdf" multiple hidden>ลากไฟล์ PDF มาวาง หรือกดเพื่อเลือกไฟล์ (เลือกหลายไฟล์ได้)</label>
+<label class="drop" id="drop" tabindex="0" role="button"><input type="file" id="files" accept="application/pdf,.pdf" multiple hidden>ลากไฟล์ PDF มาวาง หรือกดเพื่อเลือกไฟล์ (เลือกหลายไฟล์ได้)</label>
 <div id="upMsg"></div>
 <div class="row"><label>วันที่เริ่มใช้รอบนี้ (พ.ศ.)<input type="text" id="startDate" placeholder="31/01/2570" inputmode="numeric"></label><span class="muted" id="dueHint"></span><button class="btn dark" id="checkInbox">ตรวจไฟล์ใน Inbox</button></div>
 <div id="importResult"></div>
@@ -106,7 +106,7 @@ td input[type=text]{min-height:36px;width:120px;font-size:14px}
 </main>
 </div>
 
-<dialog id="dlg"><h3 id="dlgT" style="margin-top:0"></h3><div id="dlgB"></div><div class="right"><button class="btn" id="dlgNo">ยกเลิก</button><button class="btn pri" id="dlgYes">ยืนยัน</button></div></dialog>
+<dialog id="dlg"><h3 id="dlgT" style="margin-top:0"></h3><div id="dlgB"></div><div class="right"><button class="btn" id="dlgNo">ไม่ใช่ กลับไป</button><button class="btn pri" id="dlgYes">ยืนยัน</button></div></dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
@@ -154,7 +154,7 @@ addEventListener('hashchange',route);
 
 /* ---------- review ---------- */
 function table(rows,cols){if(!rows.length)return '<p class="muted">ไม่มีรายการ</p>';
- return `<div class="scroll"><table class="stack"><thead><tr>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td>${c[1](r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+ return `<div class="scroll"><table class="stack"><thead><tr>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td data-l="${esc(c[0])}">${c[1](r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
 function renderReview(){
  const D=S.data,t=$('rType').value,warn=D.warnDays;
  if($('rType').options.length===1)Object.keys(LV).filter(k=>D.docs.some(d=>d.t===k)).forEach(k=>$('rType').add(new Option(k+' '+LV[k][0],k)));
@@ -177,11 +177,11 @@ function renderReview(){
 $('rType').addEventListener('change',renderReview);
 $('exportBtn').addEventListener('click',()=>{
  if(!window.XLSX)return alertMsg('โหลดตัวสร้าง Excel ไม่สำเร็จ');
- const head=['ประเภท','เลขที่เอกสาร','รหัสเอกสาร','Rev','ชื่อเอกสาร','อ้างอิง QP/WI','วันที่เริ่มใช้','วันครบกำหนดทบทวน','สถานะ','วันที่ยกเลิก','ประวัติการแก้ไข/ทบทวน','หมายเหตุ'];
+ const head=['ประเภท','เลขที่เอกสาร','รหัสเอกสาร','Rev','ชื่อเอกสาร','อ้างอิง QP/WI','วันที่เริ่มใช้','วันครบกำหนดทบทวน','สถานะ','วันที่ยกเลิก','ประวัติการแก้ไข/ทบทวน','ผู้จัดทำ','ผู้ทบทวน','ผู้อนุมัติ','หมายเหตุ','ลิงก์ไฟล์'];
  const order=Object.keys(LV);
- const rows=S.data.docs.slice().sort((a,b)=>order.indexOf(a.t)-order.indexOf(b.t)||a.base.localeCompare(b.base)).map(d=>[d.t,d.code,d.base,d.rev,d.name,d.ref,d.start,d.due,d.st,d.cancel,d.hist,d.note]);
+ const rows=S.data.docs.slice().sort((a,b)=>order.indexOf(a.t)-order.indexOf(b.t)||a.base.localeCompare(b.base)).map(d=>[d.t,d.code,d.base,d.rev,d.name,d.ref,d.start,d.due,d.st,d.cancel,d.hist,d.author||'',d.reviewer||'',d.approver||'',d.note,d.file?'https://drive.google.com/file/d/'+d.file+'/view':'']);
  const wb=XLSX.utils.book_new();
- const all=XLSX.utils.aoa_to_sheet([head,...rows]);all['!cols']=[6,18,15,5,60,18,12,12,12,12,30,30].map(w=>({wch:w}));
+ const all=XLSX.utils.aoa_to_sheet([head,...rows]);all['!cols']=[6,18,15,5,60,18,12,12,12,12,30,20,20,20,30,40].map(w=>({wch:w}));
  XLSX.utils.book_append_sheet(wb,all,'ทั้งหมด');
  order.forEach(t=>{const r=rows.filter(x=>x[0]===t&&x[8]!=='ยกเลิก');if(r.length){const s=XLSX.utils.aoa_to_sheet([head,...r]);s['!cols']=all['!cols'];XLSX.utils.book_append_sheet(wb,s,t)}});
  XLSX.writeFile(wb,'Master_list_'+fmtBE(today()).replace(/\//g,'-')+'.xlsx');
@@ -196,6 +196,7 @@ const drop=$('drop');
 ['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')}));
 ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over')}));
 drop.addEventListener('drop',e=>upload([...e.dataTransfer.files]));
+drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('files').click()}});
 $('files').addEventListener('change',e=>{upload([...e.target.files]);e.target.value=''});
 const toB64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(f)});
 async function upload(files){
@@ -224,8 +225,8 @@ function renderPreview(){
  const sum=Object.keys(ACT).filter(k=>cnt(k)).map(k=>`<span class="tag ${ACT[k][1]}">${ACT[k][0]} ${cnt(k)}</span>`).join(' ');
  $('prev').innerHTML=`<h3>ผลการตรวจ ${it.length} ไฟล์</h3><p>${sum}</p>
  <div class="scroll"><table class="stack"><thead><tr><th><input type="checkbox" id="all" checked aria-label="เลือกทั้งหมด"></th><th>การดำเนินการ</th><th>เลขที่</th><th>ชื่อเอกสาร</th><th>Rev</th><th>วันที่เริ่มใช้ (ถ้าต่างจากค่าหลัก)</th></tr></thead><tbody>
- ${it.map((x,i)=>`<tr><td>${x.action==='error'?'':`<input type="checkbox" class="pick" data-i="${i}" checked aria-label="เลือก">`}</td>
- <td><span class="tag ${ACT[x.action][1]}">${ACT[x.action][0]}</span>${x.error?`<div class="muted" style="font-size:13px">${esc(x.error)}</div>`:''}</td>
+ ${it.map((x,i)=>`<tr><td>${x.action==='error'?'':`<input type="checkbox" class="pick" data-i="${i}" ${x.warn?'':'checked'} aria-label="เลือก">`}</td>
+ <td><span class="tag ${ACT[x.action][1]}">${ACT[x.action][0]}</span>${x.error?`<div class="muted" style="font-size:13px">${esc(x.error)}</div>`:''}${x.warn?`<div style="font-size:13px;color:var(--warnt)">⚠ ${esc(x.warn)} (ยังไม่ได้เลือก)</div>`:''}</td>
  <td class="code">${esc(x.code||'')}</td><td>${esc(x.name||x.fileName)}</td>
  <td>${x.curRev!=null&&x.curRev!==''?esc(x.curRev)+' → ':''}${esc(x.rev||'')}</td>
  <td>${x.action==='error'?'':`<input type="text" class="own" data-i="${i}" placeholder="${esc($('startDate').value)}">`}</td></tr>`).join('')}
@@ -247,7 +248,8 @@ async function commit(){
  if(!ok)return;
  $('commit').disabled=true;msg('commitMsg','<span class="spin"></span> กำลังบันทึก อาจใช้เวลาหลายนาทีถ้ามีไฟล์มาก');
  try{const r=await call('inboxCommit',{start,starts,fileIds:picks.map(x=>x.fileId)});
-  msg('importResult',`นำเข้าสำเร็จ ${r.done.length} รายการ`+(r.failed.length?'<br>ไม่สำเร็จ: '+r.failed.map(f=>esc(f.code+' '+f.error)).join('<br>'):''),r.failed.length?'bad':'ok');
+  const warns=r.done.filter(d=>d.warn&&d.warn.length);
+  msg('importResult',`นำเข้าสำเร็จ ${r.done.length} รายการ`+(r.remaining?`<br><b>ยังเหลือ ${r.remaining} รายการ</b> (ใช้เวลานานเกิน) กด "ตรวจไฟล์ใน Inbox" แล้วยืนยันอีกครั้ง`:'')+(warns.length?'<br>คำเตือน: '+warns.map(d=>esc(d.code+' '+d.warn.join(', '))).join('<br>'):'')+(r.failed.length?'<br>ไม่สำเร็จ: '+r.failed.map(f=>esc(f.code+' '+f.error)).join('<br>'):''),r.failed.length||r.remaining||warns.length?'bad':'ok');
   await loadData();await checkInbox();$('importResult').scrollIntoView({block:'center'});
  }catch(err){msg('commitMsg',esc(errText(err.code||'NETWORK',err.detail)),'bad');$('commit').disabled=false}
 }
@@ -277,7 +279,7 @@ $('cancelForm').addEventListener('submit',async e=>{e.preventDefault();
  if(!parseBE(date))return msg('cMsg',esc(errText('BAD_DATE')),'bad');
  if(!await confirmBox('ยืนยันยกเลิกเอกสาร',`<p><b>${esc(d.code)}</b> ${esc(d.name)}</p><p>วันที่ยกเลิก ${esc(date)}</p>`))return;
  msg('cMsg','<span class="spin"></span> กำลังบันทึก');
- try{const r=await call('cancel',{code,date,reason:$('cReason').value});msg('cMsg',esc(r.code)+' เปลี่ยนสถานะเป็น "'+esc(r.status)+'" แล้ว','ok');$('cCode').value='';$('cReason').value='';$('cName').textContent='';loadData()}
+ try{const r=await call('cancel',{code,date,reason:$('cReason').value});msg('cMsg',esc(r.code)+' เปลี่ยนสถานะเป็น "'+esc(r.status)+'" แล้ว'+(r.warn?'<br>คำเตือน: '+esc(r.warn):''),r.warn?'bad':'ok');$('cCode').value='';$('cReason').value='';$('cName').textContent='';loadData()}
  catch(err){msg('cMsg',esc(errText(err.code||'NETWORK',err.detail)),'bad')}
 });
 

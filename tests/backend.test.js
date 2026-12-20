@@ -101,7 +101,7 @@ function run(order, label) {
   const pick = pv.filter(x => x.action !== 'error').map(x => x.fileId).concat(pv.filter(x => x.action === 'error').map(x => x.fileId));
   const newF = pv.find(x => x.code === 'FM-CL-05-076-00').fileId;
   const cm = post({ action: 'inboxCommit', token: T, start: '31/01/2570', starts: { [newF]: '15/02/2570' }, fileIds: pick }).data;
-  ok(cm.done.length === 4 && cm.failed.length === 0, 'commit 4 done (errors ignored): ' + JSON.stringify(cm));
+  ok(cm.done.length === 4 && cm.failed.length === 5, 'commit 4 done, selected errors reported: ' + JSON.stringify(cm));
   const w1 = rowOf('WI-CL-05-001');
   ok(w1[col('Rev')] === '01' && w1[col('วันที่เริ่มใช้ (พ.ศ.)')] === '31/01/2570' && w1[col('วันครบกำหนดทบทวน (พ.ศ.)')] === '30/01/2571', 'review row dates');
   ok(w1[col('File ID')] !== oldWI1 && w1[col('ประวัติการแก้ไข/ทบทวน')].includes('ทบทวนแล้ว'), 'review new file');

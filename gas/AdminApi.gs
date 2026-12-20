@@ -28,17 +28,19 @@ function adminRoutes_() {
 /* ---------------- Auth ---------------- */
 
 function adminLogin_(p) {
-  var name = String(p.name || '').trim();
+  var name = String(p.name || '').replace(/\s+/g, ' ').trim().slice(0, 60);
   var pass = String(p.password || '');
   if (!name || !pass) throw new Error('MISSING_FIELDS');
   var cache = CacheService.getScriptCache();
   var failKey = 'fail_' + Utilities.base64EncodeWebSafe(name).slice(0, 60);
   var fails = +(cache.get(failKey) || 0);
-  if (fails >= 5) throw new Error('TOO_MANY_ATTEMPTS');
+  var allFails = +(cache.get('fail_all') || 0); // นับรวมทุกชื่อ กันการเปลี่ยนชื่อเพื่อเดารหัส
+  if (fails >= 5 || allFails >= 20) throw new Error('TOO_MANY_ATTEMPTS');
   var expected = PropertiesService.getScriptProperties().getProperty('ADMIN_PASSWORD');
   if (!expected) throw new Error('ADMIN_PASSWORD_NOT_SET');
   if (!safeEqual_(pass.trim(), String(expected).trim())) {
     cache.put(failKey, String(fails + 1), 600);
+    cache.put('fail_all', String(allFails + 1), 600);
     log_(name, 'login_failed', '');
     throw new Error('BAD_LOGIN');
   }
@@ -94,7 +96,8 @@ function adminData_(p, user) {
       return {
         t: r[COL.TYPE], code: r[COL.CODE], base: r[COL.BASE], rev: r[COL.REV], name: r[COL.NAME],
         ref: r[COL.REF], start: r[COL.START], due: r[COL.DUE], st: r[COL.STATUS], cancel: r[COL.CANCEL],
-        hist: r[COL.HIST], note: r[COL.NOTE], check: r[COL.CHECK], file: r[COL.FILE], changed: r[COL.CHANGED]
+        hist: r[COL.HIST], note: r[COL.NOTE], check: r[COL.CHECK], file: r[COL.FILE], changed: r[COL.CHANGED],
+        author: r[COL.AUTHOR], reviewer: r[COL.REVIEWER], approver: r[COL.APPROVER]
       };
     })
   };
@@ -131,29 +134,39 @@ function adminInboxPreview_() {
   return { items: analyzeInbox_(m), today: todayBE_() };
 }
 
+/** แถวในทะเบียนต่อรหัสเอกสาร (ไม่รวม Rev) ใช้ร่วมกันทั้งตอนตรวจและตอนบันทึก */
+function rowsByBase_(m) {
+  var out = {};
+  m.rows.forEach(function (r) { (out[r[COL.BASE]] = out[r[COL.BASE]] || []).push(r); });
+  return out;
+}
+
+/** เลือกแถวที่ยังไม่ยกเลิก; ถ้ามีมากกว่า 1 แถวคืน {dup:true} */
+function pickRow_(rows) {
+  if (!rows || !rows.length) return { row: null };
+  var live = rows.filter(function (r) { return r[COL.STATUS] !== STATUS.CANCELLED; });
+  if (live.length > 1) return { row: live[0], dup: true };
+  return { row: live[0] || rows[rows.length - 1] };
+}
+
 /** วิเคราะห์ไฟล์ใน Inbox เทียบกับทะเบียน */
 function analyzeInbox_(m) {
   var folder = DriveApp.getFolderById(requireFolderId_('INBOX_FOLDER_ID'));
   var files = [];
   var it = folder.getFiles();
   while (it.hasNext()) files.push(it.next());
-  var byBase = {};
-  m.rows.forEach(function (r) {
-    var cur = byBase[r[COL.BASE]];
-    if (!cur || (cur[COL.STATUS] === STATUS.CANCELLED && r[COL.STATUS] !== STATUS.CANCELLED)) byBase[r[COL.BASE]] = r;
-  });
+  var byBase = rowsByBase_(m);
   var seen = {};
   var items = files.map(function (f) {
     var name = f.getName();
     var it = { fileId: f.getId(), fileName: name, size: f.getSize(), action: 'error', error: '' };
-    var mm = CODE_RE.exec(name.replace(/^\s+/, ''));
-    if (!/\.pdf$/i.test(name) && f.getMimeType() !== 'application/pdf') { it.error = 'ไม่ใช่ไฟล์ PDF'; return it; }
-    if (!mm) { it.error = 'ชื่อไฟล์ไม่ขึ้นต้นด้วย รหัส-Rev เช่น FM-CL-05-001-02'; return it; }
-    it.base = mm[1]; it.rev = mm[2]; it.code = mm[1] + '-' + mm[2];
-    it.t = mm[1].slice(0, 2);
-    it.name = name.slice(mm[0].length).replace(/\.pdf$/i, '').replace(/^[\s_\-–]+/, '').trim();
+    if (!/\.pdf$/i.test(name.trim()) && f.getMimeType() !== 'application/pdf') { it.error = 'ไม่ใช่ไฟล์ PDF'; return it; }
+    var pf = parseFileName_(name);
+    if (!pf) { it.error = 'ชื่อไฟล์ไม่ขึ้นต้นด้วย รหัส-Rev เช่น FM-CL-05-001-02'; return it; }
+    it.base = pf.base; it.rev = pf.rev; it.code = pf.code; it.t = pf.base.slice(0, 2); it.name = pf.rest;
     seen[it.base] = (seen[it.base] || 0) + 1;
-    var row = byBase[it.base];
+    var pick = pickRow_(byBase[it.base]);
+    var row = pick.row;
     if (!row) {
       if (TYPES.indexOf(it.t) < 0) { it.error = 'ไม่รู้จักประเภทเอกสาร ' + it.t; return it; }
       if (!it.name) { it.error = 'ชื่อไฟล์ไม่มีชื่อเอกสารต่อท้ายรหัส'; return it; }
@@ -163,11 +176,18 @@ function analyzeInbox_(m) {
     it.name = row[COL.NAME];
     it.curRev = row[COL.REV];
     it.curStatus = row[COL.STATUS];
+    if (pick.dup) { it.error = 'ทะเบียนมีรหัสนี้มากกว่า 1 แถว แก้ในชีตก่อน'; return it; }
     if (row[COL.STATUS] === STATUS.CANCELLED) { it.error = 'เอกสารนี้ยกเลิกแล้วในทะเบียน'; return it; }
-    if (row[COL.FILE] === it.fileId) { it.error = 'ไฟล์นี้เป็นฉบับปัจจุบันอยู่แล้ว'; return it; }
+    if (row[COL.STATUS] === STATUS.CANCELLING) { it.error = 'เอกสารนี้อยู่ระหว่างรอยกเลิก (' + row[COL.CANCEL] + ') แก้สถานะในชีตก่อนถ้าจะใช้ต่อ'; return it; }
+    if (row[COL.FILE] && row[COL.FILE] === it.fileId) { it.error = 'ไฟล์นี้เป็นฉบับปัจจุบันอยู่แล้ว'; return it; }
     var cur = parseInt(row[COL.REV], 10), n = parseInt(it.rev, 10);
-    if (isNaN(cur)) cur = -1;
-    if (n === cur) it.action = row[COL.STATUS] === STATUS.PENDING ? 'register' : 'review';
+    if (isNaN(cur)) { it.action = 'register'; return it; } // ทะเบียนยังไม่มี Rev
+    if (n === cur) {
+      it.action = row[COL.STATUS] === STATUS.PENDING ? 'register' : 'review';
+      var last = parseBE_(row[COL.START]);
+      if (it.action === 'review' && last && (new Date() - last) < 60 * 86400000 && (new Date() - last) > -60 * 86400000)
+        it.warn = 'เอกสารนี้เพิ่งเริ่มใช้เมื่อ ' + row[COL.START] + ' ตรวจว่าไม่ได้อัปโหลดซ้ำ';
+    }
     else if (n === cur + 1) it.action = 'revise';
     else it.error = 'Rev ไม่ต่อเนื่อง (ทะเบียน ' + row[COL.REV] + ' แต่ไฟล์เป็น ' + it.rev + ')';
     return it;
@@ -184,57 +204,75 @@ function analyzeInbox_(m) {
 /**
  * ยืนยันการนำเข้า
  * p.start = วันที่เริ่มใช้รอบนี้ (dd/mm/yyyy พ.ศ.), p.fileIds = รายการที่เลือก, p.starts = {fileId: วันที่} กรณีต่างจากค่าหลัก
+ * ทำได้ไม่เกินราว 4.5 นาทีต่อครั้ง ที่เหลือคืนเป็น remaining ให้กดยืนยันอีกครั้ง (ไฟล์ยังอยู่ใน Inbox)
  */
 function adminInboxCommit_(p, user) {
-  if (!parseBE_(p.start)) throw new Error('BAD_DATE');
-  var starts = p.starts || {};
-  Object.keys(starts).forEach(function (k) { if (starts[k] && !parseBE_(starts[k])) throw new Error('BAD_DATE'); });
+  var t0 = Date.now();
+  var mainStart = normBE_(p.start);
+  if (!mainStart) throw new Error('BAD_DATE');
+  var starts = {};
+  Object.keys(p.starts || {}).forEach(function (k) {
+    if (!p.starts[k]) return;
+    var v = normBE_(p.starts[k]);
+    if (!v) throw new Error('BAD_DATE');
+    starts[k] = v;
+  });
   var chosen = {};
   (p.fileIds || []).forEach(function (id) { chosen[id] = true; });
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) throw new Error('BUSY');
   try {
     var m = readMaster_();
-    var items = analyzeInbox_(m).filter(function (it) { return chosen[it.fileId] && it.action !== 'error'; });
-    var byBase = {};
-    m.rows.forEach(function (r) { if (r[COL.STATUS] !== STATUS.CANCELLED || !byBase[r[COL.BASE]]) byBase[r[COL.BASE]] = r; });
-    var done = [], failed = [];
-    items.forEach(function (it) {
+    var all = analyzeInbox_(m).filter(function (it) { return chosen[it.fileId]; });
+    var byBase = rowsByBase_(m);
+    var done = [], failed = [], remaining = 0;
+    all.forEach(function (it) {
+      if (it.action === 'error') { failed.push({ code: it.code || it.fileName, error: it.error }); return; }
+      if (Date.now() - t0 > 270000) { remaining++; return; }
+      var warn = [];
       try {
-        var start = starts[it.fileId] || p.start;
+        var start = starts[it.fileId] || mainStart;
         var due = dueFrom_(start);
         var file = DriveApp.getFileById(it.fileId);
-        file.moveTo(currentFolder_(it.t));
         if (it.action === 'new') {
+          file.moveTo(currentFolder_(it.t));
           appendMasterRow_(m, mapFields_({
             TYPE: it.t, CODE: it.code, BASE: it.base, REV: it.rev, NAME: it.name, START: start, DUE: due,
             STATUS: STATUS.ACTIVE, FILE: it.fileId, HIST: 'เริ่มใช้เอกสารครั้งแรก (' + start + ')', CHANGED: start
           }));
-          addHistory_([nowText_(), it.code, ACTION_LABEL['new'], '', it.rev, start, it.fileId, '', user, it.fileName]);
+          safeHistory_([nowText_(), it.code, ACTION_LABEL['new'], '', it.rev, start, it.fileId, '', user, it.fileName], warn);
         } else {
-          var row = byBase[it.base];
+          var row = pickRow_(byBase[it.base]).row;
           var oldFile = row[COL.FILE];
           var oldRev = row[COL.REV];
-          if (oldFile) moveToObsolete_(oldFile, start);
+          file.moveTo(currentFolder_(it.t));
+          if (oldFile && !moveToObsolete_(oldFile, start)) warn.push('ย้ายไฟล์เดิมไป Obsolete ไม่สำเร็จ (ไฟล์ ' + oldFile + ')');
           var hist = it.action === 'review' ? 'ทบทวนแล้ว ไม่มีการแก้ไข (' + start + ')'
             : it.action === 'revise' ? 'แก้ไข Rev ' + oldRev + ' เป็น ' + it.rev + ' (' + start + ')'
               : 'ขึ้นทะเบียน (' + start + ')';
-          var f = { CODE: it.code, REV: it.rev, START: start, DUE: due, STATUS: STATUS.ACTIVE, FILE: it.fileId, CANCEL: '', HIST: hist };
+          var oldHist = row[COL.HIST];
+          var f = { CODE: it.code, REV: it.rev, START: start, DUE: due, STATUS: STATUS.ACTIVE, FILE: it.fileId, CANCEL: '',
+            HIST: (hist + (oldHist ? ' / ' + oldHist : '')).slice(0, 500) };
           if (it.action === 'revise' || it.action === 'register') f.CHANGED = start;
           writeRow_(m, row._row, mapFields_(f));
-          addHistory_([nowText_(), it.code, ACTION_LABEL[it.action], oldRev, it.rev, start, it.fileId, oldFile, user, it.fileName]);
+          safeHistory_([nowText_(), it.code, ACTION_LABEL[it.action], oldRev, it.rev, start, it.fileId, oldFile, user,
+            it.fileName + (warn.length ? ' | ' + warn.join(' | ') : '')], warn);
         }
-        done.push({ code: it.code, action: it.action });
+        done.push({ code: it.code, action: it.action, warn: warn });
       } catch (err) {
         failed.push({ code: it.code || it.fileName, error: String(err.message || err) });
       }
     });
     clearPublicCache_();
-    log_(user, 'inbox_commit', { done: done.length, failed: failed.length, start: p.start });
-    return { done: done, failed: failed };
+    log_(user, 'inbox_commit', { done: done.length, failed: failed.length, remaining: remaining, start: mainStart });
+    return { done: done, failed: failed, remaining: remaining };
   } finally {
     lock.releaseLock();
   }
+}
+
+function safeHistory_(row, warn) {
+  try { addHistory_(row); } catch (e) { warn.push('บันทึก History ไม่สำเร็จ: ' + (e.message || e)); }
 }
 
 function mapFields_(o) {
@@ -258,9 +296,11 @@ function requireFolderId_(key) {
   return id;
 }
 
+var FOLDER_MEMO_ = {};
 function currentFolder_(type) {
+  if (FOLDER_MEMO_[type]) return FOLDER_MEMO_[type];
   var root = DriveApp.getFolderById(requireFolderId_('CURRENT_FOLDER_ID'));
-  return childFolder_(root, type || 'อื่นๆ');
+  return (FOLDER_MEMO_[type] = childFolder_(root, type || 'อื่นๆ'));
 }
 
 function moveToObsolete_(fileId, startText) {
@@ -268,8 +308,10 @@ function moveToObsolete_(fileId, startText) {
     var d = parseBE_(startText) || new Date();
     var root = DriveApp.getFolderById(requireFolderId_('OBSOLETE_FOLDER_ID'));
     DriveApp.getFileById(fileId).moveTo(childFolder_(root, String(d.getFullYear() + 543)));
+    return true;
   } catch (e) {
     console.error('moveToObsolete_', fileId, e);
+    return false;
   }
 }
 
@@ -293,9 +335,9 @@ function adminScan_(p, user) {
       var f = it.next();
       if (f.getMimeType() !== 'application/pdf') continue;
       scanned++;
-      var mm = CODE_RE.exec(f.getName().replace(/^\s+/, ''));
-      if (!mm) continue;
-      var code = mm[1] + '-' + mm[2];
+      var pf = parseFileName_(f.getName());
+      if (!pf) continue;
+      var code = pf.code;
       var prev = files[code];
       if (!prev || f.getLastUpdated() > prev.updated) files[code] = { id: f.getId(), name: f.getName(), updated: f.getLastUpdated() };
     }
@@ -332,8 +374,8 @@ function adminScan_(p, user) {
 
 function adminCancel_(p, user) {
   var code = String(p.code || '').trim().toUpperCase();
-  var date = String(p.date || '').trim();
-  var reason = String(p.reason || '').trim();
+  var date = normBE_(p.date);
+  var reason = String(p.reason || '').trim().slice(0, 300);
   var d = parseBE_(date);
   if (!code || !d) throw new Error('MISSING_FIELDS');
   var lock = LockService.getScriptLock();
@@ -344,15 +386,15 @@ function adminCancel_(p, user) {
     m.rows.forEach(function (r) { if ((r[COL.CODE] === code || r[COL.BASE] === code) && r[COL.STATUS] !== STATUS.CANCELLED) row = r; });
     if (!row) throw new Error('NOT_FOUND');
     var today = parseBE_(todayBE_());
-    var effective = d <= today;
-    var f = { STATUS: effective ? STATUS.CANCELLED : STATUS.CANCELLING, CANCEL: date, HIST: 'ยกเลิกเอกสาร ' + date };
-    if (reason) f.NOTE = reason;
+    var effective = d <= today || row[COL.STATUS] === STATUS.PENDING; // เอกสารที่ยังไม่ขึ้นทะเบียน ยกเลิกทันที
+    var f = { STATUS: effective ? STATUS.CANCELLED : STATUS.CANCELLING, CANCEL: date, HIST: ('ยกเลิกเอกสาร ' + date + (row[COL.HIST] ? ' / ' + row[COL.HIST] : '')).slice(0, 500) };
+    if (reason) f.NOTE = (reason + (row[COL.NOTE] ? ' / ' + row[COL.NOTE] : '')).slice(0, 500);
     writeRow_(m, row._row, mapFields_(f));
-    if (effective && row[COL.FILE]) moveToObsolete_(row[COL.FILE], date);
+    var moved = !(effective && row[COL.FILE]) || moveToObsolete_(row[COL.FILE], date);
     addHistory_([nowText_(), row[COL.CODE], effective ? 'ยกเลิก' : 'แจ้งยกเลิก (รอถึงวันที่)', row[COL.REV], '', date, '', row[COL.FILE], user, reason]);
     clearPublicCache_();
     log_(user, 'cancel', { code: row[COL.CODE], date: date });
-    return { code: row[COL.CODE], status: f.STATUS };
+    return { code: row[COL.CODE], status: f.STATUS, warn: moved ? '' : 'ย้ายไฟล์ไป Obsolete ไม่สำเร็จ' };
   } finally {
     lock.releaseLock();
   }

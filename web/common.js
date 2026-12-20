@@ -41,8 +41,10 @@
   function parseBE(s) {
     var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(s || '').trim());
     if (!m) return null;
-    var y = +m[3]; if (y > 2400) y -= 543;
-    return new Date(y, +m[2] - 1, +m[1]);
+    var y = +m[3];
+    if (y < 2540 || y > 2700) return null;
+    var d = new Date(y - 543, +m[2] - 1, +m[1]);
+    return d.getMonth() === +m[2] - 1 ? d : null;
   }
   function fmtBE(d) {
     var p = function (n) { return (n < 10 ? '0' : '') + n; };
@@ -50,6 +52,6 @@
   }
   function today() { var d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
   function daysFromToday(s) { var d = parseBE(s); return d ? Math.round((d - today()) / 86400000) : null; }
-  function norm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ''); }
+  function norm(s) { return String(s || '').toLowerCase().replace(/[\s\-\u2013]+/g, ''); }
   window.DC = { C: C, LV: LV, esc: esc, api: api, errText: errText, parseBE: parseBE, fmtBE: fmtBE, today: today, daysFromToday: daysFromToday, norm: norm };
 })();
