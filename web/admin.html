@@ -8,15 +8,13 @@
 <link rel="stylesheet" href="/style.css">
 <script src="/config.js"></script><script src="/common.js"></script>
 <style>
-header{background:var(--band);color:#fff}
-header .w{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding-top:14px;padding-bottom:14px}
-header h1{margin:0;font-size:22px;flex:1 1 220px}
-header a,header .who{color:#cfe6ea;font-size:14px}
-header .btn{background:transparent;color:#fff;border-color:#ffffff55;min-height:40px}
-nav{border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:2}
-nav .w{display:flex;gap:4px;overflow-x:auto}
-nav a{flex:none;padding:12px 14px;text-decoration:none;color:var(--mut);border-bottom:3px solid transparent;font-weight:600;min-height:44px}
-nav a[aria-current=page]{color:var(--ink);border-color:var(--acc)}
+header .who{font-size:14px;color:var(--mut);padding:0 6px}
+nav.tabs{border-bottom:1px solid var(--cardline);background:var(--page);position:sticky;top:0;z-index:2}
+section[data-tab].on{background:var(--card);border:1px solid var(--cardline);border-radius:16px;padding:20px 24px 24px}
+@media(max-width:600px){section[data-tab].on{padding:14px}}
+nav.tabs .w{display:flex;gap:4px;overflow-x:auto}
+nav.tabs a{flex:none;padding:12px 14px;text-decoration:none;color:var(--mut);border-bottom:3px solid transparent;font-weight:600;min-height:44px}
+nav.tabs a[aria-current=page]{color:var(--ink);border-color:var(--acc)}
 main{padding:20px 0 60px}
 section[data-tab]{display:none}section[data-tab].on{display:block}
 h2{font-size:24px;margin:4px 0 12px}
@@ -31,7 +29,7 @@ h3{font-size:18px;margin:22px 0 8px}
 .drop{display:block;margin:14px 0;border:2px dashed var(--line);border-radius:12px;padding:26px;text-align:center;color:var(--mut);cursor:pointer}
 .drop.over{border-color:var(--band);background:var(--soft)}
 .code{font-weight:600;white-space:nowrap}
-.login{max-width:420px;margin:40px auto;border:1px solid var(--line);border-radius:14px;padding:24px}
+.login{max-width:420px;margin:40px auto;border:1px solid var(--cardline);border-radius:16px;padding:24px;background:var(--card)}
 .login label{display:grid;gap:6px;margin-bottom:12px}
 dialog{border:0;border-radius:14px;padding:22px;max-width:480px;width:calc(100% - 32px);background:var(--bg);color:var(--ink);box-shadow:0 10px 40px #0005}
 dialog::backdrop{background:#0006}
@@ -80,8 +78,15 @@ td input[type=text]{min-height:36px;width:120px;font-size:14px}
 @media(max-width:700px){.addform fieldset.g3,.g3,.addform fieldset.g2,.g2{grid-template-columns:minmax(0,1fr)}.span2{grid-column:auto}}
 
 </style>
-</head><body>
-<header><div class="w"><h1>ระบบเอกสารคุณภาพ · ผู้คุมเอกสาร</h1><span class="who" id="who"></span><a id="sheetLink" target="_blank" rel="noopener" hidden>เปิดทะเบียน</a><a href="/">หน้าผู้ใช้</a><button class="btn" id="logout" hidden>ออกจากระบบ</button></div></header>
+</head><body class="app">
+<header class="apphead"><div class="w">
+<a class="brand" href="/admin"><span class="logo"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9 15 2 2 4-4"/></svg></span><span><small>ระบบเอกสารคุณภาพ · หน่วยเจาะเลือดเก็บสิ่งส่งตรวจและ POCT</small><b>ผู้คุมเอกสาร</b></span></a>
+<nav class="iconnav" aria-label="ลิงก์">
+<span class="who" id="who"></span>
+<a id="sheetLink" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>เปิดทะเบียน</a>
+<a href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>หน้าผู้ใช้</a>
+<button class="pill" id="logout" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>ออกจากระบบ</button>
+</nav></div></header>
 
 <div id="loginBox" class="w" hidden>
 <form class="login" id="loginForm">
@@ -93,7 +98,7 @@ td input[type=text]{min-height:36px;width:120px;font-size:14px}
 </form></div>
 
 <div id="app" hidden>
-<nav><div class="w" id="tabs">
+<nav class="tabs"><div class="w" id="tabs">
 <a href="#review">รอบทบทวน</a><a href="#add">เพิ่มเอกสารใหม่</a><a href="#import">นำเข้าเอกสาร (ทบทวน/แก้ไข)</a><a href="#scan">สแกนจับคู่ไฟล์</a><a href="#cancel">ยกเลิกเอกสาร</a><a href="#history">ประวัติ</a>
 </div></nav>
 <main class="w">
@@ -193,6 +198,7 @@ td input[type=text]{min-height:36px;width:120px;font-size:14px}
 <div id="histOut"></div>
 </section>
 </main>
+<footer class="appfoot"><div class="by"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/><path d="M3.2 12H9l.5-1 2 4.5 2-7 1.5 3.5h5.3"/></svg>พัฒนาโดย ทนพญ. มุกดารัตน์ สุพัฒน์ · โรงพยาบาลศรีนครินทร์</div><div>ระบบเอกสารคุณภาพ · ผู้คุมเอกสาร</div></footer>
 </div>
 
 <dialog id="dlg"><h3 id="dlgT" style="margin-top:0"></h3><div id="dlgB"></div><div class="right"><button class="btn" id="dlgNo">ไม่ใช่ กลับไป</button><button class="btn pri" id="dlgYes">ยืนยัน</button></div></dialog>
