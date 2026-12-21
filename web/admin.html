@@ -37,6 +37,48 @@ dialog{border:0;border-radius:14px;padding:22px;max-width:480px;width:calc(100% 
 dialog::backdrop{background:#0006}
 .right{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
 td input[type=text]{min-height:36px;width:120px;font-size:14px}
+.addwrap{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.addform{flex:999 1 560px;display:flex;flex-direction:column;gap:18px}
+.addform fieldset{margin:0;border:1px solid var(--line);border-radius:14px;padding:16px 20px 20px;display:flex;flex-direction:column;gap:14px}
+.addform fieldset.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.addform fieldset.g2,.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.addform legend{padding:0 6px;font:700 18px/1.3 "IBM Plex Sans Thai",sans-serif}
+.addform label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--mut)}
+.addform label input[type=text]{color:var(--ink)}
+.span2{grid-column:span 2}
+.lbl{font-size:14px;color:var(--mut);display:block;margin-bottom:6px}
+.typepick{display:flex;flex-wrap:wrap;gap:8px}
+.typepick button{min-height:44px;padding:0 14px;border-radius:10px;border:2px solid var(--line);background:var(--bg);cursor:pointer}
+.typepick button[aria-checked=true]{background:var(--band);border-color:var(--band);color:#fff}
+.codebox{display:flex;align-items:center;min-height:44px;border:2px solid var(--line);border-radius:10px;background:var(--soft);padding:0 12px;gap:2px;color:var(--ink);font-size:16px}
+.codebox input{width:60px;border:0!important;background:transparent!important;font-weight:700;padding:0!important;min-height:36px!important}
+.nomsg{margin-left:auto;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:44px;border:2px solid var(--line);border-radius:10px;background:var(--soft);padding:6px 10px}
+.chips input{flex:1 1 180px;border:0!important;background:transparent!important;min-height:30px!important;padding:0!important}
+.chip2{background:light-dark(#e2eef1,#173840);color:var(--link);border-radius:6px;padding:2px 4px 2px 8px;font-size:14px;display:inline-flex;align-items:center;gap:2px}
+.chip2 button{border:0;background:transparent;cursor:pointer;min-width:28px;min-height:28px;color:inherit}
+.duebox{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:10px;background:var(--soft);color:var(--mut)}
+.stopt{flex-direction:row!important;gap:10px!important;align-items:flex-start;border:2px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;color:var(--ink)!important}
+.stopt:has(input:checked){border-color:var(--band);background:light-dark(#eef6f8,#122a30)}
+.stopt input{margin-top:5px;width:18px;height:18px}
+.stopt small{color:var(--mut);font-size:14px}
+.drop.small{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:110px;margin:0;color:var(--ink)!important}
+.drop.small.has{border-style:solid;border-color:var(--band)}
+.addside{flex:1 1 340px;display:flex;flex-direction:column;gap:16px}
+.pv{border-radius:14px;background:var(--band);color:#fff;padding:18px 20px}
+.pv h3{margin:0 0 10px;font-size:16px;color:#bfe0e6}
+.pvcode{font:700 22px/1.3 "IBM Plex Sans Thai",sans-serif}
+.pvname{margin:4px 0 14px}
+.pv dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;font-size:14px}
+.pv dt{color:#bfe0e6}.pv dd{margin:0}
+.box{border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.box h3{margin:0 0 10px;font-size:16px}
+.checks,.recent{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;font-size:15px}
+.checks li{display:flex;gap:8px}.checks .y{color:var(--okt);font-weight:700}.checks .n{color:var(--badt);font-weight:700}
+.recent{font-size:14px;gap:10px}
+@media(max-width:700px){.addform fieldset.g3,.g3,.addform fieldset.g2,.g2{grid-template-columns:minmax(0,1fr)}.span2{grid-column:auto}}
+
 </style>
 </head><body>
 <header><div class="w"><h1>ระบบเอกสารคุณภาพ · ผู้คุมเอกสาร</h1><span class="who" id="who"></span><a id="sheetLink" target="_blank" rel="noopener" hidden>เปิดทะเบียน</a><a href="/">หน้าผู้ใช้</a><button class="btn" id="logout" hidden>ออกจากระบบ</button></div></header>
@@ -52,7 +94,7 @@ td input[type=text]{min-height:36px;width:120px;font-size:14px}
 
 <div id="app" hidden>
 <nav><div class="w" id="tabs">
-<a href="#review">รอบทบทวน</a><a href="#import">นำเข้าเอกสาร</a><a href="#scan">สแกนจับคู่ไฟล์</a><a href="#cancel">ยกเลิกเอกสาร</a><a href="#history">ประวัติ</a>
+<a href="#review">รอบทบทวน</a><a href="#add">เพิ่มเอกสารใหม่</a><a href="#import">นำเข้าเอกสาร (ทบทวน/แก้ไข)</a><a href="#scan">สแกนจับคู่ไฟล์</a><a href="#cancel">ยกเลิกเอกสาร</a><a href="#history">ประวัติ</a>
 </div></nav>
 <main class="w">
 
@@ -67,8 +109,55 @@ td input[type=text]{min-height:36px;width:120px;font-size:14px}
 <h3>ข้อมูลที่ต้องตรวจสอบในทะเบียน</h3><div id="checkList"></div>
 </section>
 
+
+<section data-tab="add">
+<h2>เพิ่มเอกสารใหม่</h2>
+<p class="muted" style="margin-top:-6px">สำหรับเอกสารที่ไม่เคยมีในทะเบียน กรอกครั้งเดียว ระบบตั้งชื่อไฟล์ เก็บเข้าโฟลเดอร์ และลงทะเบียนให้</p>
+<div class="addwrap">
+<form id="addForm" class="addform" novalidate>
+<fieldset><legend>1 · ข้อมูลเอกสาร</legend>
+<div><span class="lbl">ระดับเอกสาร</span><div class="typepick" id="aType" role="radiogroup" aria-label="ระดับเอกสาร"></div></div>
+<div class="g3">
+<label class="span2">เลขที่เอกสาร<span class="codebox"><span id="aPrefix"></span><input type="text" id="aNo" inputmode="numeric" maxlength="3" aria-label="เลขลำดับ 3 หลัก"><span id="aNoMsg" class="nomsg"></span></span></label>
+<label>Rev<input type="text" id="aRev" value="00" inputmode="numeric" maxlength="2"></label>
+</div>
+<label>ชื่อเอกสาร<input type="text" id="aName" maxlength="200"></label>
+<label>อ้างอิง QP/WI (เลือกได้หลายรายการ)
+<span class="chips" id="aRefBox"><span id="aRefs"></span><input type="text" id="aRefIn" list="refCodes" placeholder="พิมพ์รหัสหรือชื่อ แล้วเลือก"></span></label>
+<datalist id="refCodes"></datalist>
+</fieldset>
+<fieldset class="g3"><legend>2 · ผู้รับผิดชอบ (จำเป็นทั้ง 3 ช่อง)</legend>
+<label>ผู้จัดทำ<input type="text" id="aAuthor" list="people" maxlength="100"></label>
+<label>ผู้ทบทวน<input type="text" id="aReviewer" list="people" maxlength="100"></label>
+<label>ผู้อนุมัติ<input type="text" id="aApprover" list="people" maxlength="100"></label>
+<datalist id="people"></datalist>
+</fieldset>
+<fieldset><legend>3 · วันที่และสถานะ</legend>
+<div class="row" style="margin:0"><label>วันที่เริ่มใช้ (พ.ศ.)<input type="text" id="aStart" inputmode="numeric" style="width:180px"></label><span class="duebox" id="aDue"></span></div>
+<div class="g2" role="radiogroup" aria-label="สถานะเมื่อบันทึก">
+<label class="stopt"><input type="radio" name="aSt" value="ใช้งาน" checked><span><b>ใช้งานทันที</b><br><small>ผู้ใช้เห็นและเปิดได้ทันที ต้องแนบ PDF</small></span></label>
+<label class="stopt"><input type="radio" name="aSt" value="รอขึ้นทะเบียน"><span><b>รอขึ้นทะเบียน</b><br><small>จองเลขไว้ก่อน ยังไม่แสดงให้ผู้ใช้ ไฟล์เก็บในโฟลเดอร์ Pending แนบทีหลังได้</small></span></label>
+</div>
+</fieldset>
+<fieldset class="g2"><legend>4 · ไฟล์เอกสาร</legend>
+<label class="drop small" tabindex="0" role="button" id="aPdfDrop"><input type="file" id="aPdf" accept="application/pdf,.pdf" hidden><b>ไฟล์ PDF ที่ใช้งาน</b><span id="aPdfName" class="muted">ลากมาวาง หรือกดเลือก</span></label>
+<label class="drop small" tabindex="0" role="button" id="aWordDrop"><input type="file" id="aWord" accept=".doc,.docx" hidden><b>ไฟล์ Word ต้นฉบับ</b><span id="aWordName" class="muted">ไม่บังคับ · เก็บในโฟลเดอร์ Source</span></label>
+<p class="span2 muted" style="margin:0;font-size:14px">ชื่อไฟล์เดิมเป็นอะไรก็ได้ ระบบจะเปลี่ยนชื่อเป็น <b id="aFileName" style="color:var(--ink)"></b></p>
+</fieldset>
+<div class="row"><button class="btn pri" id="aSave">บันทึกเอกสารใหม่</button><button type="button" class="btn" id="aClear">ล้างฟอร์ม</button><span class="muted">มีหน้ายืนยันก่อนบันทึกทุกครั้ง</span></div>
+<div id="aMsg"></div>
+</form>
+<aside class="addside">
+<section class="pv"><h3>ตัวอย่างในทะเบียน</h3><div class="pvcode" id="pCode"></div><div id="pName" class="pvname"></div>
+<dl><dt>ระดับ</dt><dd id="pType"></dd><dt>อ้างอิง</dt><dd id="pRef"></dd><dt>เริ่มใช้</dt><dd id="pStart"></dd><dt>ครบทบทวน</dt><dd id="pDue"></dd><dt>สถานะ</dt><dd id="pSt"></dd><dt>เก็บไฟล์ที่</dt><dd id="pWhere"></dd></dl></section>
+<section class="box"><h3>ตรวจก่อนบันทึก</h3><ul class="checks" id="aChecks"></ul></section>
+<section class="box"><h3>เพิ่มล่าสุด</h3><ul class="recent" id="aRecent"><li class="muted">กำลังโหลด</li></ul></section>
+</aside>
+</div>
+</section>
+
 <section data-tab="import">
-<h2>นำเข้าเอกสาร</h2>
+<h2>นำเข้าเอกสาร (ทบทวน/แก้ไข)</h2>
 <p class="muted">ตั้งชื่อไฟล์ให้ขึ้นต้นด้วยรหัสและ Rev เช่น <b>FM-CL-05-001-02 ชื่อเอกสาร.pdf</b> แล้วอัปโหลด หรือวางไฟล์ลงโฟลเดอร์ <a id="inboxLink" target="_blank" rel="noopener">Inbox</a> ใน Drive</p>
 <label class="drop" id="drop" tabindex="0" role="button"><input type="file" id="files" accept="application/pdf,.pdf" multiple hidden>ลากไฟล์ PDF มาวาง หรือกดเพื่อเลือกไฟล์ (เลือกหลายไฟล์ได้)</label>
 <div id="upMsg"></div>
@@ -139,17 +228,19 @@ async function loadData(){
  try{S.data=await call('adminData');renderReview();
   $('sheetLink').href=S.data.sheetUrl;$('sheetLink').hidden=false;
   $('inboxLink').href='https://drive.google.com/drive/folders/'+S.data.folders.inbox;
+  if(location.hash==='#add')initAdd();
   $('codes').innerHTML=S.data.docs.filter(d=>d.st!=='ยกเลิก').map(d=>`<option value="${esc(d.base)}">${esc(d.name)}</option>`).join('');
  }catch(err){msg('dueList',esc(errText(err.code||'NETWORK',err.detail)),'bad')}
 }
 $('reload').addEventListener('click',loadData);
 
 /* ---------- tabs ---------- */
-const TABS=['review','import','scan','cancel','history'];
+const TABS=['review','add','import','scan','cancel','history'];
 function route(){const t=TABS.includes(location.hash.slice(1))?location.hash.slice(1):'review';
  document.querySelectorAll('section[data-tab]').forEach(s=>s.classList.toggle('on',s.dataset.tab===t));
  document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+t)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
- if(t==='history'&&S.token)loadHistory();}
+ if(t==='history'&&S.token)loadHistory();
+ if(t==='add'&&S.data)initAdd();}
 addEventListener('hashchange',route);
 
 /* ---------- review ---------- */
@@ -169,7 +260,7 @@ function renderReview(){
  const due=over.concat(soon).sort((a,b)=>a.days-b.days);
  $('dueTitle').textContent='ครบกำหนดทบทวนภายใน '+warn+' วัน และเลยกำหนด ('+due.length+')';
  $('dueList').innerHTML=table(due,[['เลขที่',d=>`<span class="code">${esc(d.code)}</span>`],['ชื่อเอกสาร',d=>esc(d.name)],['ครบกำหนด',d=>esc(d.due)],['เหลือ',d=>d.days<0?`<span class="tag bad">เลย ${-d.days} วัน</span>`:`<span class="tag warn">${d.days} วัน</span>`],['ไฟล์',d=>d.file?'มี':'<span class="tag warn">ยังไม่เชื่อม</span>']]);
- $('pendList').innerHTML=table(pend,[['เลขที่',d=>`<span class="code">${esc(d.code)}</span>`],['ชื่อเอกสาร',d=>esc(d.name)],['หมายเหตุ',d=>esc(d.note)]]);
+ $('pendList').innerHTML=table(pend,[['เลขที่',d=>`<span class="code">${esc(d.code)}</span>`],['ชื่อเอกสาร',d=>esc(d.name)],['หมายเหตุ',d=>esc(d.note)],['ขึ้นทะเบียน',d=>d.file?`<button class="btn" data-reg="${esc(d.base)}">ขึ้นทะเบียน</button>`:'<span class="muted" style="font-size:13px">ยังไม่มีไฟล์ อัปโหลดที่แท็บนำเข้าเอกสาร</span>']]);
  $('cancList').innerHTML=table(canc,[['เลขที่',d=>`<span class="code">${esc(d.code)}</span>`],['ชื่อเอกสาร',d=>esc(d.name)],['วันที่ยกเลิก',d=>esc(d.cancel)]]);
  const chk=docs.filter(d=>d.check);
  $('checkList').innerHTML=table(chk,[['เลขที่',d=>`<span class="code">${esc(d.code)}</span>`],['สถานะ',d=>stTag(d.st)],['สิ่งที่ต้องตรวจสอบ',d=>esc(d.check)]]);
@@ -187,6 +278,92 @@ $('exportBtn').addEventListener('click',()=>{
  XLSX.writeFile(wb,'Master_list_'+fmtBE(today()).replace(/\//g,'-')+'.xlsx');
 });
 async function alertMsg(t){$('dlgNo').hidden=true;await confirmBox('แจ้งเตือน',esc(t));$('dlgNo').hidden=false}
+
+
+/* ---------- add new document ---------- */
+const A={t:'FM',refs:[],pdf:null,word:null};
+const PREFIX=()=>((S.data&&S.data.prefix)||'CL-05');
+const addTypes=['WI','SD','CF','FM','QP','QM'];
+function nextNo(t){const re=new RegExp('^'+t+'-'+PREFIX()+'-(\\d{3})$');let mx=0;(S.data?S.data.docs:[]).forEach(d=>{const m=re.exec(d.base);if(m)mx=Math.max(mx,+m[1])});return String(mx+1).padStart(3,'0')}
+function codeTaken(t,no){const b=t+'-'+PREFIX()+'-'+no;return (S.data?S.data.docs:[]).some(d=>d.base===b)}
+function mostUsed(k){const c={};(S.data?S.data.docs:[]).forEach(d=>{const v=(d[k]||'').trim();if(v)c[v]=(c[v]||0)+1});return Object.keys(c).sort((a,b)=>c[b]-c[a])}
+function initAdd(){
+ if(!S.data)return;
+ $('aType').innerHTML=addTypes.map(t=>`<button type="button" role="radio" aria-checked="${t===A.t}" data-at="${t}"><b>${t}</b> ${esc(LV[t][0])}</button>`).join('');
+ if(!$('aNo').value)$('aNo').value=nextNo(A.t);
+ if(!$('aStart').value)$('aStart').value=fmtBE(today());
+ const people=[...new Set([...mostUsed('author'),...mostUsed('reviewer'),...mostUsed('approver')])];
+ $('people').innerHTML=people.map(p=>`<option value="${esc(p)}">`).join('');
+ if(!$('aReviewer').value)$('aReviewer').value=mostUsed('reviewer')[0]||'';
+ if(!$('aApprover').value)$('aApprover').value=mostUsed('approver')[0]||'';
+ $('refCodes').innerHTML=S.data.docs.filter(d=>(d.t==='WI'||d.t==='QP')&&d.st!=='ยกเลิก').map(d=>`<option value="${esc(d.code)}">${esc(d.name)}</option>`).join('');
+ updAdd();loadRecent();
+}
+function addVals(){return{t:A.t,no:$('aNo').value.trim(),rev:$('aRev').value.trim(),name:$('aName').value.trim(),ref:A.refs.join(', '),
+ author:$('aAuthor').value.trim(),reviewer:$('aReviewer').value.trim(),approver:$('aApprover').value.trim(),start:$('aStart').value.trim(),
+ status:document.querySelector('input[name=aSt]:checked').value}}
+function updAdd(){
+ const v=addVals(),code=v.t+'-'+PREFIX()+'-'+v.no+'-'+v.rev,okNo=/^\d{3}$/.test(v.no),okRev=/^\d{2}$/.test(v.rev);
+ const taken=okNo&&codeTaken(v.t,v.no),d=parseBE(v.start);
+ $('aPrefix').textContent=v.t+'-'+PREFIX()+'-';
+ $('aNoMsg').innerHTML=!okNo?'<span style="color:var(--badt)">ใส่ 3 หลัก</span>':taken?'<span style="color:var(--badt)">✕ เลขนี้มีแล้ว</span>':v.no===nextNo(v.t)?'<span style="color:var(--okt)">✓ เลขถัดไปที่ยังว่าง</span>':'<span style="color:var(--okt)">✓ ยังว่าง</span>';
+ const due=d?fmtBE(new Date(d.getFullYear()+1,d.getMonth(),d.getDate()-1)):'';
+ $('aDue').innerHTML=d?'ครบกำหนดทบทวน <b style="color:var(--ink);margin-left:6px">'+esc(due)+'</b>':'ใส่วันที่แบบ วว/ดด/ปปปป (พ.ศ.)';
+ const fname=code+' '+(v.name||'ชื่อเอกสาร')+'.pdf';
+ $('aFileName').textContent=fname;
+ $('pCode').textContent=code;$('pName').textContent=v.name||'(ยังไม่ได้ใส่ชื่อ)';$('pType').textContent=v.t+' '+LV[v.t][0];
+ $('pRef').textContent=v.ref||'-';$('pStart').textContent=d?fmtBE(d):'-';$('pDue').textContent=due||'-';
+ $('pSt').innerHTML=v.status==='ใช้งาน'?'<span class="tag ok">ใช้งาน</span>':'<span class="tag warn">รอขึ้นทะเบียน</span>';
+ $('pWhere').textContent=v.status==='ใช้งาน'?'Current / '+v.t:'Pending (ผู้ใช้ยังไม่เห็น)';
+ const ck=[[okNo&&okRev&&!taken,'เลขที่ไม่ซ้ำและถูกรูปแบบ'],[!!v.name,'มีชื่อเอกสาร'],[!!(v.author&&v.reviewer&&v.approver),'ใส่ผู้จัดทำ ผู้ทบทวน ผู้อนุมัติครบ'],[!!d,'วันที่เป็น พ.ศ. ถูกรูปแบบ'],[v.status!=='ใช้งาน'||!!A.pdf,v.status==='ใช้งาน'?'แนบ PDF แล้ว (จำเป็นสำหรับ "ใช้งานทันที")':'PDF (ไม่บังคับสำหรับรอขึ้นทะเบียน)']];
+ $('aChecks').innerHTML=ck.map(c=>`<li><span class="${c[0]?'y':'n'}">${c[0]?'✓':'!'}</span>${esc(c[1])}</li>`).join('');
+ $('aRefs').innerHTML=A.refs.map((r,i)=>`<span class="chip2">${esc(r)}<button type="button" data-rmref="${i}" aria-label="เอา ${esc(r)} ออก">✕</button></span>`).join('');
+ const all=ck.every(c=>c[0]);
+ if(all&&$('aMsg').textContent.includes('ยังกรอกไม่ครบ'))msg('aMsg','');
+ return all;
+}
+async function loadRecent(){try{const r=(await call('history',{limit:300})).rows.filter(x=>/เพิ่มเอกสารใหม่|จองเลขที่|เอกสารใหม่/.test(x[2])).slice(0,5);
+ $('aRecent').innerHTML=r.length?r.map(x=>`<li><b style="color:var(--link)">${esc(x[1])}</b> · ${esc(x[2])}<br><span class="muted">${esc(x[0])} · ${esc(x[8])}</span></li>`).join(''):'<li class="muted">ยังไม่มี</li>'}catch(e){$('aRecent').innerHTML='<li class="muted">โหลดไม่ได้</li>'}}
+$('aType').addEventListener('click',e=>{const b=e.target.closest('[data-at]');if(!b)return;A.t=b.dataset.at;document.querySelectorAll('#aType button').forEach(x=>x.setAttribute('aria-checked',String(x===b)));$('aNo').value=nextNo(A.t);updAdd()});
+['aNo','aRev','aName','aAuthor','aReviewer','aApprover','aStart'].forEach(id=>$(id).addEventListener('input',updAdd));
+document.querySelectorAll('input[name=aSt]').forEach(r=>r.addEventListener('change',updAdd));
+function addRef(){const v=$('aRefIn').value.trim().toUpperCase();if(!v)return;const d=S.data.docs.find(x=>x.code===v||x.base===v);if(!d)return;if(!A.refs.includes(d.code))A.refs.push(d.code);$('aRefIn').value='';updAdd()}
+$('aRefIn').addEventListener('change',addRef);
+$('aRefIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addRef()}});
+$('aRefs').addEventListener('click',e=>{const b=e.target.closest('[data-rmref]');if(b){A.refs.splice(+b.dataset.rmref,1);updAdd()}});
+function fileBox(dropId,inpId,nameId,key,re){const dz=$(dropId);
+ const set=f=>{if(!f)return;if(!re.test(f.name)){msg('aMsg',esc(errText(key==='pdf'?'PDF_ONLY':'WORD_ONLY')),'bad');return}if(f.size>20*1024*1024){msg('aMsg',esc(errText('FILE_TOO_LARGE')),'bad');return}A[key]=f;$(nameId).textContent=f.name+' ('+Math.round(f.size/1024)+' KB)';dz.classList.add('has');updAdd()};
+ ['dragover','dragenter'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('over')}));
+ ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('over')}));
+ dz.addEventListener('drop',e=>set(e.dataTransfer.files[0]));
+ dz.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$(inpId).click()}});
+ $(inpId).addEventListener('change',e=>{set(e.target.files[0]);e.target.value=''});}
+fileBox('aPdfDrop','aPdf','aPdfName','pdf',/\.pdf$/i);
+fileBox('aWordDrop','aWord','aWordName','word',/\.docx?$/i);
+function clearAdd(){['aName','aAuthor','aRefIn'].forEach(id=>$(id).value='');$('aRev').value='00';A.refs=[];A.pdf=A.word=null;
+ $('aPdfName').textContent='ลากมาวาง หรือกดเลือก';$('aWordName').textContent='ไม่บังคับ · เก็บในโฟลเดอร์ Source';$('aPdfDrop').classList.remove('has');$('aWordDrop').classList.remove('has');
+ document.querySelector('input[name=aSt][value="ใช้งาน"]').checked=true;$('aNo').value=nextNo(A.t);updAdd()}
+$('aClear').addEventListener('click',()=>{clearAdd();msg('aMsg','')});
+$('addForm').addEventListener('submit',async e=>{e.preventDefault();
+ if(!updAdd())return msg('aMsg','ยังกรอกไม่ครบ ดูรายการ "ตรวจก่อนบันทึก" ด้านขวา','bad');
+ const v=addVals(),code=v.t+'-'+PREFIX()+'-'+v.no+'-'+v.rev;
+ if(!await confirmBox('ยืนยันเพิ่มเอกสารใหม่',`<p><b>${esc(code)}</b> ${esc(v.name)}</p><p>สถานะ ${esc(v.status)} · เริ่มใช้ ${esc(normDate(v.start))}</p><p class="muted">ผู้จัดทำ ${esc(v.author)} · ผู้ทบทวน ${esc(v.reviewer)} · ผู้อนุมัติ ${esc(v.approver)}</p>`))return;
+ $('aSave').disabled=true;msg('aMsg','<span class="spin"></span> กำลังอัปโหลดและบันทึก');
+ try{const p=Object.assign({},v);
+  if(A.pdf)p.pdf={fileName:A.pdf.name,b64:await toB64(A.pdf)};
+  if(A.word)p.word={fileName:A.word.name,b64:await toB64(A.word)};
+  const r=await call('addDoc',p);
+  msg('aMsg',`บันทึก <b>${esc(r.code)}</b> แล้ว (${esc(r.status)})`+(r.warn&&r.warn.length?'<br>คำเตือน: '+esc(r.warn.join(', ')):''),r.warn&&r.warn.length?'bad':'ok');
+  await loadData();clearAdd();loadRecent();
+ }catch(err){msg('aMsg',esc(errText(err.code||'NETWORK',err.detail)),'bad')}
+ $('aSave').disabled=false;
+});
+function normDate(s){const d=parseBE(s);return d?fmtBE(d):s}
+
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-reg]');if(!b)return;
+ const d=S.data.docs.find(x=>x.base===b.dataset.reg);const start=fmtBE(today());
+ if(!await confirmBox('ขึ้นทะเบียนเอกสาร',`<p><b>${esc(d.code)}</b> ${esc(d.name)}</p><p>เริ่มใช้ ${esc(start)} · ไฟล์จะย้ายจาก Pending ไป Current/${esc(d.t)} และผู้ใช้จะเห็นทันที</p>`))return;
+ b.disabled=true;try{await call('register',{code:d.base,start});await loadData()}catch(err){b.disabled=false;alertMsg(errText(err.code||'NETWORK',err.detail))}});
 
 /* ---------- import ---------- */
 $('startDate').value=fmtBE(today());

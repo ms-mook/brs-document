@@ -21,7 +21,9 @@ function adminRoutes_() {
     inboxCommit: adminInboxCommit_,
     scan: adminScan_,
     cancel: adminCancel_,
-    history: adminHistory_
+    history: adminHistory_,
+    addDoc: adminAddDoc_,
+    register: adminRegister_
   };
 }
 
@@ -86,6 +88,7 @@ function adminData_(p, user) {
     user: user,
     today: todayBE_(),
     warnDays: +(cfg.REVIEW_WARN_DAYS || 30),
+    prefix: cfg.DOC_PREFIX || 'CL-05',
     inboxCount: inboxCount,
     folders: {
       inbox: cfg.INBOX_FOLDER_ID || '', current: cfg.CURRENT_FOLDER_ID || '',
@@ -97,7 +100,7 @@ function adminData_(p, user) {
         t: r[COL.TYPE], code: r[COL.CODE], base: r[COL.BASE], rev: r[COL.REV], name: r[COL.NAME],
         ref: r[COL.REF], start: r[COL.START], due: r[COL.DUE], st: r[COL.STATUS], cancel: r[COL.CANCEL],
         hist: r[COL.HIST], note: r[COL.NOTE], check: r[COL.CHECK], file: r[COL.FILE], changed: r[COL.CHANGED],
-        author: r[COL.AUTHOR], reviewer: r[COL.REVIEWER], approver: r[COL.APPROVER]
+        author: r[COL.AUTHOR], reviewer: r[COL.REVIEWER], approver: r[COL.APPROVER], row: r._row
       };
     })
   };
@@ -395,6 +398,116 @@ function adminCancel_(p, user) {
     clearPublicCache_();
     log_(user, 'cancel', { code: row[COL.CODE], date: date });
     return { code: row[COL.CODE], status: f.STATUS, warn: moved ? '' : 'ย้ายไฟล์ไป Obsolete ไม่สำเร็จ' };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ---------------- เพิ่มเอกสารใหม่ ---------------- */
+
+/** โฟลเดอร์เก็บไฟล์ของเอกสาร "รอขึ้นทะเบียน" (สร้างให้เองครั้งแรก) */
+function pendingFolder_() {
+  var cfg = config_();
+  if (cfg.PENDING_FOLDER_ID) { try { return DriveApp.getFolderById(cfg.PENDING_FOLDER_ID); } catch (e) { /* สร้างใหม่ */ } }
+  var dc = DriveApp.getFolderById(requireFolderId_('DC_FOLDER_ID'));
+  var f = childFolder_(dc, 'Pending');
+  setConfig_('PENDING_FOLDER_ID', f.getId(), 'Pending: PDF ของเอกสารรอขึ้นทะเบียน (ผู้ใช้ยังไม่เห็น)');
+  return f;
+}
+
+function cleanName_(s) { return String(s || '').replace(/[\\\/:*?"<>|\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+
+function decodeUpload_(f, exts) {
+  if (!f || !f.b64) return null;
+  var name = String(f.fileName || '');
+  var ext = (/\.([A-Za-z0-9]{2,5})$/.exec(name) || [])[1];
+  ext = ext ? ext.toLowerCase() : '';
+  if (exts.indexOf(ext) < 0) throw new Error(exts[0] === 'pdf' ? 'PDF_ONLY' : 'WORD_ONLY');
+  var bytes = Utilities.base64Decode(String(f.b64));
+  if (!bytes.length) throw new Error('EMPTY_FILE');
+  if (bytes.length > 20 * 1024 * 1024) throw new Error('FILE_TOO_LARGE');
+  return { bytes: bytes, ext: ext };
+}
+
+/**
+ * p: t, no (3 หลัก), rev (2 หลัก), name, ref, author, reviewer, approver, start, status ('ใช้งาน'|'รอขึ้นทะเบียน'),
+ *    pdf {fileName,b64} (จำเป็นเมื่อใช้งาน), word {fileName,b64} (ไม่บังคับ)
+ */
+function adminAddDoc_(p, user) {
+  var t = String(p.t || '').toUpperCase();
+  var no = String(p.no || '').trim();
+  var rev = String(p.rev || '00').trim();
+  if (TYPES.indexOf(t) < 0 || !/^\d{3}$/.test(no) || !/^\d{2}$/.test(rev)) throw new Error('BAD_CODE');
+  var prefix = String(config_().DOC_PREFIX || 'CL-05');
+  var base = t + '-' + prefix + '-' + no, code = base + '-' + rev;
+  var name = cleanName_(p.name).slice(0, 200);
+  var author = cleanName_(p.author).slice(0, 100), reviewer = cleanName_(p.reviewer).slice(0, 100), approver = cleanName_(p.approver).slice(0, 100);
+  if (!name || !author || !reviewer || !approver) throw new Error('MISSING_FIELDS');
+  var start = normBE_(p.start);
+  if (!start) throw new Error('BAD_DATE');
+  var status = p.status === STATUS.PENDING ? STATUS.PENDING : STATUS.ACTIVE;
+  var pdf = decodeUpload_(p.pdf, ['pdf']);
+  var word = decodeUpload_(p.word, ['docx', 'doc']);
+  if (status === STATUS.ACTIVE && !pdf) throw new Error('PDF_REQUIRED');
+  var ref = cleanName_(p.ref).slice(0, 300);
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) throw new Error('BUSY');
+  try {
+    var m = readMaster_();
+    if (m.rows.some(function (r) { return r[COL.BASE] === base; })) throw new Error('CODE_EXISTS');
+    var fileName = code + ' ' + name;
+    var fileId = '';
+    if (pdf) {
+      var folder = status === STATUS.ACTIVE ? currentFolder_(t) : pendingFolder_();
+      fileId = folder.createFile(Utilities.newBlob(pdf.bytes, 'application/pdf', fileName + '.pdf')).getId();
+    }
+    var wordId = '';
+    if (word) {
+      try {
+        wordId = DriveApp.getFolderById(requireFolderId_('SOURCE_FOLDER_ID'))
+          .createFile(Utilities.newBlob(word.bytes, word.ext === 'doc' ? 'application/msword'
+            : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', fileName + '.' + word.ext)).getId();
+      } catch (e) { wordId = ''; }
+    }
+    var hist = status === STATUS.ACTIVE ? 'เริ่มใช้เอกสารครั้งแรก (' + start + ')' : 'จองเลขที่ รอขึ้นทะเบียน (' + todayBE_() + ')';
+    var f = { TYPE: t, CODE: code, BASE: base, REV: rev, NAME: name, REF: ref, START: start, DUE: dueFrom_(start),
+      STATUS: status, FILE: fileId, HIST: hist, AUTHOR: author, REVIEWER: reviewer, APPROVER: approver };
+    if (status === STATUS.ACTIVE) f.CHANGED = start;
+    appendMasterRow_(m, mapFields_(f));
+    var warn = [];
+    if (word && !wordId) warn.push('บันทึกไฟล์ Word ไม่สำเร็จ');
+    safeHistory_([nowText_(), code, status === STATUS.ACTIVE ? 'เพิ่มเอกสารใหม่' : 'จองเลขที่ (รอขึ้นทะเบียน)', '', rev, start, fileId, '', user,
+      wordId ? 'Word: ' + wordId : ''], warn);
+    clearPublicCache_();
+    log_(user, 'add_doc', { code: code, status: status });
+    return { code: code, status: status, fileId: fileId, warn: warn };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** ขึ้นทะเบียนเอกสารที่รออยู่และมีไฟล์แล้ว: ย้ายไฟล์จาก Pending ไป Current และเปลี่ยนเป็นใช้งาน */
+function adminRegister_(p, user) {
+  var key = String(p.code || '').trim().toUpperCase();
+  var start = normBE_(p.start);
+  if (!key) throw new Error('MISSING_FIELDS');
+  if (!start) throw new Error('BAD_DATE');
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) throw new Error('BUSY');
+  try {
+    var m = readMaster_();
+    var row = null;
+    m.rows.forEach(function (r) { if ((r[COL.BASE] === key || r[COL.CODE] === key) && r[COL.STATUS] === STATUS.PENDING) row = r; });
+    if (!row) throw new Error('NOT_FOUND');
+    if (!row[COL.FILE]) throw new Error('NO_FILE');
+    DriveApp.getFileById(row[COL.FILE]).moveTo(currentFolder_(row[COL.TYPE]));
+    writeRow_(m, row._row, mapFields_({ STATUS: STATUS.ACTIVE, START: start, DUE: dueFrom_(start), CHANGED: start,
+      HIST: ('ขึ้นทะเบียน (' + start + ')' + (row[COL.HIST] ? ' / ' + row[COL.HIST] : '')).slice(0, 500) }));
+    var warn = [];
+    safeHistory_([nowText_(), row[COL.CODE], ACTION_LABEL.register, row[COL.REV], row[COL.REV], start, row[COL.FILE], '', user, ''], warn);
+    clearPublicCache_();
+    log_(user, 'register', { code: row[COL.CODE] });
+    return { code: row[COL.CODE], warn: warn };
   } finally {
     lock.releaseLock();
   }

@@ -13,7 +13,9 @@
     MISSING_FIELDS: 'กรอกข้อมูลไม่ครบ', BAD_DATE: 'รูปแบบวันที่ไม่ถูกต้อง ใช้ วว/ดด/ปปปป (พ.ศ.)',
     BUSY: 'ระบบกำลังบันทึกรายการอื่น ลองใหม่อีกครั้ง', PDF_ONLY: 'รับเฉพาะไฟล์ PDF', FILE_TOO_LARGE: 'ไฟล์ใหญ่เกิน 20 MB',
     FOLDERS_NOT_SET: 'ยังไม่ได้รัน setup() ใน Apps Script', NETWORK: 'เชื่อมต่อระบบไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่',
-    NO_API: 'ยังไม่ได้ใส่ API_URL ใน config.js'
+    NO_API: 'ยังไม่ได้ใส่ API_URL ใน config.js', CODE_EXISTS: 'เลขที่เอกสารนี้มีในทะเบียนแล้ว (รวมฉบับที่ยกเลิก) เลือกเลขอื่น',
+    PDF_REQUIRED: 'สถานะ "ใช้งานทันที" ต้องแนบไฟล์ PDF', BAD_CODE: 'เลขที่หรือ Rev ไม่ถูกรูปแบบ (เลขที่ 3 หลัก, Rev 2 หลัก)',
+    WORD_ONLY: 'ไฟล์ต้นฉบับต้องเป็น .docx หรือ .doc', EMPTY_FILE: 'ไฟล์ว่างเปล่า', SERVER_ERROR: 'ระบบขัดข้อง ลองใหม่อีกครั้ง'
   };
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
