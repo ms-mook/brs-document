@@ -64,7 +64,15 @@ mark{background:#ffe08a;color:#101b1f;border-radius:3px}
 .doc>button .tag{justify-self:end}
 .colhead{display:grid;grid-template-columns:160px minmax(0,1fr) 110px 110px 120px;gap:14px;padding:4px 6px 6px;font-size:13px;color:var(--mut)}
 .colhead span:last-child{text-align:right}
-@media(min-width:1700px){.lists{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;align-items:start}}
+.heads .colhead+.colhead{display:none}
+.doc{break-inside:avoid}
+@media(min-width:1500px){
+ .heads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:36px}
+ .heads .colhead+.colhead{display:grid}
+ .rows{column-count:2;column-gap:36px;column-rule:1px solid var(--line)}
+ .doc{border-top:0;border-bottom:1px solid var(--line)}
+ .doc>button,.colhead{grid-template-columns:150px minmax(0,1fr) 96px 96px 76px}
+}
 @media(max-width:1023px){.doc>button,.colhead{grid-template-columns:140px minmax(0,1fr) auto}.dt,.colhead .c-dt{display:none}.det{padding-left:160px}}
 @media(max-width:640px){.doc>button{grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}.code{grid-column:1/-1}.colhead{display:none}.det{padding-left:6px}.iconnav a:not(.pill){min-width:56px;padding:6px}}
 .empty{padding:40px 0;color:var(--mut);text-align:center}
@@ -123,11 +131,12 @@ function row(d,w){
  ${rel.length?`<p class="rel">${d.t==='WI'||d.t==='QP'?'เอกสารที่ใช้ร่วมกัน':'อยู่ภายใต้'}: ${rel.map(x=>`<a data-go="${esc(x.base)}">${esc(x.code)}</a>`).join(', ')}</p>`:''}
  <div class="acts">${d.hasFile?`<a class="btn pri" href="${link}">เปิดเอกสาร</a>`:'<span class="tag">ยังไม่ได้เชื่อมไฟล์</span>'}<button class="btn" data-copy="${link}">คัดลอกลิงก์</button></div></div></div>`;
 }
+const COLHEAD='<div class="colhead" aria-hidden="true"><span>เลขที่</span><span>ชื่อเอกสาร</span><span class="c-dt">เริ่มใช้</span><span class="c-dt">ครบทบทวน</span><span>สถานะ</span></div>';
 function render(){
  const w=norm(q);
  const list=docs.filter(d=>(!type||d.t===type)&&(!newOnly||isNew(d))&&(!w||(norm(d.code).includes(w)||norm(d.name).includes(w))));
  $('cnt').textContent=`พบ ${list.length} จาก ${docs.length} ฉบับ`;
- $('list').innerHTML=list.length?'<div class="lists">'+types().map(t=>{const g=list.filter(d=>d.t===t);return g.length?`<section class="grp"><h2><i style="background:${LV[t][1]}"></i>${t} ${LV[t][0]} <small>${g.length} ฉบับ</small></h2><div class="colhead" aria-hidden="true"><span>เลขที่</span><span>ชื่อเอกสาร</span><span class="c-dt">เริ่มใช้</span><span class="c-dt">ครบทบทวน</span><span>สถานะ</span></div>${g.map(d=>row(d,w)).join('')}</section>`:''}).join('')+'</div>':'<p class="empty">ไม่พบเอกสารที่ตรงกับคำค้น ลองพิมพ์รหัสบางส่วน เช่น 005 หรือคำในชื่อเอกสาร</p>';
+ $('list').innerHTML=list.length?types().map(t=>{const g=list.filter(d=>d.t===t);return g.length?`<section class="grp"><h2><i style="background:${LV[t][1]}"></i>${t} ${LV[t][0]} <small>${g.length} ฉบับ</small></h2><div class="heads">${COLHEAD}${COLHEAD}</div><div class="rows">${g.map(d=>row(d,w)).join('')}</div></section>`:''}).join(''):'<p class="empty">ไม่พบเอกสารที่ตรงกับคำค้น ลองพิมพ์รหัสบางส่วน เช่น 005 หรือคำในชื่อเอกสาร</p>';
  document.querySelectorAll('.chip[data-t]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===type)));
  document.querySelectorAll('.tile').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===type)));
  $('newOnly').setAttribute('aria-pressed',String(newOnly));

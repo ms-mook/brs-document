@@ -74,6 +74,7 @@ const errors = [];
   for (const [w,h,n] of [[1920,1080,'40-index-1920'],[820,1180,'41-index-tablet'],[390,844,'42-index-phone']]) {
     const pg = await page({ width: w, height: h }); await pg.goto(base + '/'); await pg.waitForSelector('.doc');
     await shot(pg, n); const sw = await pg.evaluate(() => document.documentElement.scrollWidth); check(sw <= w, n + ' overflow ' + sw);
+    if (w===1920){ await pg.evaluate(()=>window.scrollTo(0,1500)); await shot(pg,'47-index-1920-list'); }
     if (w===390){ await pg.evaluate(()=>window.scrollTo(0,900)); await shot(pg,'43-index-phone-list'); }
     await pg.close();
   }
