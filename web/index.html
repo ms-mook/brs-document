@@ -29,19 +29,27 @@
 .tile b{display:block;font:700 34px/1.15 "IBM Plex Sans Thai",sans-serif;color:var(--ink);margin-top:2px}
 .tile small{display:block;color:var(--mut);font-size:13px}
 @media(max-width:900px){.sum{grid-template-columns:repeat(2,minmax(0,1fr))}.total{grid-column:span 2}}
+@media(max-width:640px){
+ .total{padding:14px 16px;gap:4px 16px}.total .n{font-size:44px}.tile{padding:10px 14px}.tile b{font-size:26px}
+ .tools .card{padding:8px}#q{flex-basis:100%;height:44px}
+ #chips,.tools .card>.chip{flex:none}
+ .tools .card{flex-wrap:wrap}
+ .chiprow{display:flex;gap:6px;overflow-x:auto;width:100%;padding-bottom:2px;scrollbar-width:none}
+ .grp{padding:4px 12px 8px;border-radius:14px}
+}
 .tools{position:sticky;top:0;z-index:2;background:var(--page);padding:12px 0 4px}
 .tools .card{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 12px}
 #q{flex:1 1 300px;height:46px}
 .chip{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:0 14px;height:44px;cursor:pointer;font-weight:600}
 .chip[aria-pressed=true]{background:var(--band);color:#fff;border-color:var(--band)}
 #cnt{color:var(--mut);font-size:14px;width:100%;padding:0 4px}
-main{padding:8px 20px 10px}
+main{padding-top:8px;padding-bottom:10px}
 .grp{background:var(--card);border:1px solid var(--cardline);border-radius:16px;padding:6px 18px 10px;margin-top:14px}
 .grp h2{font-size:19px;margin:12px 0 6px;display:flex;gap:10px;align-items:center}
 .grp h2 i{width:12px;height:12px;border-radius:4px}
 .grp h2 small{font-weight:400;color:var(--mut);font-size:15px}
 .doc{border-top:1px solid var(--line)}
-.doc>button{all:unset;cursor:pointer;display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:14px;align-items:start;padding:11px 6px;width:100%;box-sizing:border-box;border-radius:8px}
+.doc>button{all:unset;cursor:pointer;display:grid;grid-template-columns:160px minmax(0,1fr) 110px 110px 120px;gap:14px;align-items:start;padding:11px 6px;width:100%;box-sizing:border-box;border-radius:8px}
 .doc>button:hover{background:var(--soft)}
 .doc>button:focus-visible{outline:3px solid var(--acc)}
 .code{font:600 14px/1.5 "IBM Plex Sans Thai",sans-serif;color:var(--link)}
@@ -52,7 +60,13 @@ main{padding:8px 20px 10px}
 .rel a{cursor:pointer;text-decoration:underline}
 .acts{display:flex;gap:8px;flex-wrap:wrap}
 mark{background:#ffe08a;color:#101b1f;border-radius:3px}
-@media(max-width:640px){.doc>button{grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}.code{grid-column:1/-1}.det{padding-left:6px}.iconnav a:not(.pill){min-width:56px;padding:6px}}
+.dt{font-size:14px;color:var(--mut);white-space:nowrap}
+.doc>button .tag{justify-self:end}
+.colhead{display:grid;grid-template-columns:160px minmax(0,1fr) 110px 110px 120px;gap:14px;padding:4px 6px 6px;font-size:13px;color:var(--mut)}
+.colhead span:last-child{text-align:right}
+@media(min-width:1700px){.lists{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;align-items:start}}
+@media(max-width:1023px){.doc>button,.colhead{grid-template-columns:140px minmax(0,1fr) auto}.dt,.colhead .c-dt{display:none}.det{padding-left:160px}}
+@media(max-width:640px){.doc>button{grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}.code{grid-column:1/-1}.colhead{display:none}.det{padding-left:6px}.iconnav a:not(.pill){min-width:56px;padding:6px}}
 .empty{padding:40px 0;color:var(--mut);text-align:center}
 </style>
 <header class="topbar"><div class="w"><a class="brand" href="/"><span class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9 15 2 2 4-4"/></svg></span><span><b>หน่วยเจาะเลือดเก็บสิ่งส่งตรวจและ POCT</b><small>โรงพยาบาลศรีนครินทร์ ระบบเอกสารคุณภาพ</small></span></a><a class="obtn" href="/admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>ผู้คุมเอกสาร</a></div></header>
@@ -66,12 +80,12 @@ mark{background:#ffe08a;color:#101b1f;border-radius:3px}
 
 <div class="tools" id="sec-list"><div class="w"><div class="card">
 <input id="q" type="search" placeholder="ค้นหารหัสหรือชื่อเอกสาร" aria-label="ค้นหาเอกสาร" autocomplete="off">
-<span id="chips"></span>
-<button class="chip" id="newOnly" aria-pressed="false">แก้ไขใหม่</button>
+<span class="chiprow"><span id="chips" style="display:contents"></span>
+<button class="chip" id="newOnly" aria-pressed="false">แก้ไขใหม่</button></span>
 <div id="cnt" aria-live="polite"></div>
 </div></div></div>
 
-<main class="w" id="list" style="padding-left:20px;padding-right:20px"><p class="empty"><span class="spin"></span> กำลังโหลดรายการเอกสาร</p></main>
+<main class="w" id="list"><p class="empty"><span class="spin"></span> กำลังโหลดรายการเอกสาร</p></main>
 <footer class="appfoot"><div class="by"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/><path d="M3.2 12H9l.5-1 2 4.5 2-7 1.5 3.5h5.3"/></svg>พัฒนาโดย ทนพญ. มุกดารัตน์ สุพัฒน์ · โรงพยาบาลศรีนครินทร์</div><div id="foot"></div></footer>
 
 <script>
@@ -104,7 +118,7 @@ function head(){
 function row(d,w){
  const rel=related(d),link='/d/'+encodeURIComponent(d.base);
  const badge=d.st==='รอยกเลิก'?`<span class="tag bad">รอยกเลิก ${esc(d.cancel)}</span>`:isNew(d)?'<span class="tag new">แก้ไขใหม่</span>':`<span class="tag">Rev ${esc(d.rev)}</span>`;
- return `<div class="doc" id="d-${esc(d.base)}"><button aria-expanded="false"><span class="code">${hl(d.code,w)}</span><span>${hl(d.name,w)}</span>${badge}</button>
+ return `<div class="doc" id="d-${esc(d.base)}"><button aria-expanded="false"><span class="code">${hl(d.code,w)}</span><span class="nm">${hl(d.name,w)}</span><span class="dt">${esc(d.start||'-')}</span><span class="dt">${esc(d.due||'-')}</span>${badge}</button>
  <div class="det"><dl><dt>วันที่เริ่มใช้</dt><dd>${esc(d.start||'-')}</dd><dt>ครบกำหนดทบทวน</dt><dd>${esc(d.due||'-')}</dd>${d.ref?`<dt>อ้างอิง</dt><dd>${esc(d.ref)}</dd>`:''}</dl>
  ${rel.length?`<p class="rel">${d.t==='WI'||d.t==='QP'?'เอกสารที่ใช้ร่วมกัน':'อยู่ภายใต้'}: ${rel.map(x=>`<a data-go="${esc(x.base)}">${esc(x.code)}</a>`).join(', ')}</p>`:''}
  <div class="acts">${d.hasFile?`<a class="btn pri" href="${link}">เปิดเอกสาร</a>`:'<span class="tag">ยังไม่ได้เชื่อมไฟล์</span>'}<button class="btn" data-copy="${link}">คัดลอกลิงก์</button></div></div></div>`;
@@ -113,7 +127,7 @@ function render(){
  const w=norm(q);
  const list=docs.filter(d=>(!type||d.t===type)&&(!newOnly||isNew(d))&&(!w||(norm(d.code).includes(w)||norm(d.name).includes(w))));
  $('cnt').textContent=`พบ ${list.length} จาก ${docs.length} ฉบับ`;
- $('list').innerHTML=list.length?types().map(t=>{const g=list.filter(d=>d.t===t);return g.length?`<section class="grp"><h2><i style="background:${LV[t][1]}"></i>${t} ${LV[t][0]} <small>${g.length} ฉบับ</small></h2>${g.map(d=>row(d,w)).join('')}</section>`:''}).join(''):'<p class="empty">ไม่พบเอกสารที่ตรงกับคำค้น ลองพิมพ์รหัสบางส่วน เช่น 005 หรือคำในชื่อเอกสาร</p>';
+ $('list').innerHTML=list.length?'<div class="lists">'+types().map(t=>{const g=list.filter(d=>d.t===t);return g.length?`<section class="grp"><h2><i style="background:${LV[t][1]}"></i>${t} ${LV[t][0]} <small>${g.length} ฉบับ</small></h2><div class="colhead" aria-hidden="true"><span>เลขที่</span><span>ชื่อเอกสาร</span><span class="c-dt">เริ่มใช้</span><span class="c-dt">ครบทบทวน</span><span>สถานะ</span></div>${g.map(d=>row(d,w)).join('')}</section>`:''}).join('')+'</div>':'<p class="empty">ไม่พบเอกสารที่ตรงกับคำค้น ลองพิมพ์รหัสบางส่วน เช่น 005 หรือคำในชื่อเอกสาร</p>';
  document.querySelectorAll('.chip[data-t]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===type)));
  document.querySelectorAll('.tile').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===type)));
  $('newOnly').setAttribute('aria-pressed',String(newOnly));
