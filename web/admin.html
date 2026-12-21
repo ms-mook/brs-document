@@ -29,7 +29,7 @@ h3{font-size:18px;margin:22px 0 8px}
 .drop{display:block;margin:14px 0;border:2px dashed var(--line);border-radius:12px;padding:26px;text-align:center;color:var(--mut);cursor:pointer}
 .drop.over{border-color:var(--band);background:var(--soft)}
 .code{font-weight:600;white-space:nowrap}
-.login{max-width:420px;margin:40px auto;border:1px solid var(--cardline);border-radius:16px;padding:24px;background:var(--card)}
+.login{max-width:440px;margin:-56px auto 40px;position:relative;box-shadow:0 10px 30px #0f4c5c22;border:1px solid var(--cardline);border-radius:16px;padding:24px;background:var(--card)}
 .login label{display:grid;gap:6px;margin-bottom:12px}
 dialog{border:0;border-radius:14px;padding:22px;max-width:480px;width:calc(100% - 32px);background:var(--bg);color:var(--ink);box-shadow:0 10px 40px #0005}
 dialog::backdrop{background:#0006}
@@ -79,14 +79,8 @@ td input[type=text]{min-height:36px;width:120px;font-size:14px}
 
 </style>
 </head><body class="app">
-<header class="apphead"><div class="w">
-<a class="brand" href="/admin"><span class="logo"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9 15 2 2 4-4"/></svg></span><span><small>ระบบเอกสารคุณภาพ · หน่วยเจาะเลือดเก็บสิ่งส่งตรวจและ POCT</small><b>ผู้คุมเอกสาร</b></span></a>
-<nav class="iconnav" aria-label="ลิงก์">
-<span class="who" id="who"></span>
-<a id="sheetLink" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>เปิดทะเบียน</a>
-<a href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>หน้าผู้ใช้</a>
-<button class="pill" id="logout" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>ออกจากระบบ</button>
-</nav></div></header>
+<header class="topbar"><div class="w"><a class="brand" href="/admin"><span class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9 15 2 2 4-4"/></svg></span><span><b>หน่วยเจาะเลือดเก็บสิ่งส่งตรวจและ POCT</b><small>โรงพยาบาลศรีนครินทร์ ระบบเอกสารคุณภาพ</small></span></a><span class="who" id="who"></span><a class="obtn" id="sheetLink" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>เปิดทะเบียน</a><a class="obtn" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>หน้าผู้ใช้</a><button class="obtn" id="logout" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>ออกจากระบบ</button></div></header>
+<section class="hero" id="hero"><span class="c1"></span><span class="c2"></span><div class="w"><div class="eyebrow">ระบบเอกสารคุณภาพ</div><h1>ผู้คุมเอกสาร</h1><p>ทบทวน แก้ไข เพิ่ม และยกเลิกเอกสารคุณภาพ ทะเบียนและไฟล์ใน Drive อัปเดตให้อัตโนมัติ</p><ol class="steps"><li><b>1</b>เข้าสู่ระบบ</li><li><b>2</b>อัปโหลดหรือกรอกเอกสาร</li><li><b>3</b>ตรวจแล้วยืนยัน</li></ol></div></section>
 
 <div id="loginBox" class="w" hidden>
 <form class="login" id="loginForm">
@@ -217,7 +211,7 @@ function confirmBox(title,html){return new Promise(res=>{$('dlgT').textContent=t
 const stTag=s=>`<span class="tag ${s==='ใช้งาน'?'ok':s==='รอขึ้นทะเบียน'?'warn':s==='รอยกเลิก'?'bad':''}">${esc(s)}</span>`;
 
 /* ---------- login ---------- */
-function showLogin(t){S.token='';store.set('dc_token',null);$('app').hidden=true;$('logout').hidden=true;$('who').textContent='';$('loginBox').hidden=false;msg('lmsg',t?esc(t):'',t?'bad':'')}
+function showLogin(t){$('hero').classList.remove('slim');S.token='';store.set('dc_token',null);$('app').hidden=true;$('logout').hidden=true;$('who').textContent='';$('loginBox').hidden=false;msg('lmsg',t?esc(t):'',t?'bad':'')}
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();
  if(!C.API_URL)return msg('lmsg',esc(errText('NO_API')),'bad');
  msg('lmsg','<span class="spin"></span> กำลังตรวจสอบ');
@@ -226,7 +220,7 @@ $('loginForm').addEventListener('submit',async e=>{e.preventDefault();
 $('logout').addEventListener('click',async()=>{try{await call('logout')}catch(e){}showLogin('')});
 
 async function start(){
- $('loginBox').hidden=true;$('app').hidden=false;$('logout').hidden=false;$('who').textContent=S.name;
+ $('loginBox').hidden=true;$('app').hidden=false;$('hero').classList.add('slim');$('logout').hidden=false;$('who').textContent=S.name;
  route();await loadData();
 }
 async function loadData(){

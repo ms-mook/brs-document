@@ -46,3 +46,28 @@ body.app{background:var(--page)}
 .card{background:var(--card);border:1px solid var(--cardline);border-radius:16px}
 .appfoot{text-align:center;padding:26px 16px 40px;font-size:13px;color:var(--mut)}
 .appfoot .by{display:inline-flex;gap:6px;align-items:center;font-weight:600;color:light-dark(#1e6b3c,#8fd6a3);font-size:14px;margin-bottom:4px}
+/* ---------- แถบบน + แถบหัวเรื่อง แบบระบบอุบัติการณ์ ---------- */
+.topbar{background:var(--card);border-bottom:1px solid var(--cardline)}
+.topbar .w{display:flex;align-items:center;gap:12px;min-height:60px;flex-wrap:wrap;padding-top:6px;padding-bottom:6px}
+.topbar .brand{flex:1 1 280px;gap:10px}
+.topbar .logo{width:44px;height:44px;border-radius:50%;box-shadow:0 0 0 3px light-dark(#d7e4ea,#1d3038)}
+.topbar .brand b{font:700 17px/1.25 "IBM Plex Sans Thai",sans-serif;color:var(--ink)}
+.topbar .brand small{font-size:13px}
+.topbar .who{font-size:14px;color:var(--mut)}
+.obtn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--cardline);background:var(--card);color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;cursor:pointer}
+.obtn:hover{border-color:light-dark(#9fb8be,#3a5560)}
+.obtn svg{width:18px;height:18px}
+.hero{position:relative;overflow:hidden;background:var(--band);color:#fff}
+.hero .w{position:relative;padding-top:34px;padding-bottom:84px}
+.hero .eyebrow{font-size:13px;font-weight:600;color:#bfe0e6}
+.hero h1{margin:4px 0 6px;font:700 clamp(28px,4vw,38px)/1.2 "IBM Plex Sans Thai",sans-serif}
+.hero p{margin:0;max-width:720px;color:#dbeef1}
+.steps{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;padding:0;list-style:none}
+.steps li{display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 6px;border-radius:999px;background:#ffffff1f;font-weight:600;font-size:14px}
+.steps li b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#fff;color:var(--band);font-size:13px}
+.hero .c1,.hero .c2{position:absolute;border-radius:50%;background:#ffffff12;pointer-events:none}
+.hero .c1{width:240px;height:240px;right:4%;top:-80px}
+.hero .c2{width:170px;height:170px;right:16%;bottom:-90px}
+.lift{position:relative;margin-top:-56px}
+@media(max-width:600px){.hero .w{padding-top:22px;padding-bottom:70px}.hero .c1{width:160px;height:160px}.hero .c2{display:none}}
+.hero.slim .w{padding-top:22px;padding-bottom:24px}.hero.slim .steps,.hero.slim p{display:none}

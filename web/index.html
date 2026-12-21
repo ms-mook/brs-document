@@ -55,16 +55,10 @@ mark{background:#ffe08a;color:#101b1f;border-radius:3px}
 @media(max-width:640px){.doc>button{grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}.code{grid-column:1/-1}.det{padding-left:6px}.iconnav a:not(.pill){min-width:56px;padding:6px}}
 .empty{padding:40px 0;color:var(--mut);text-align:center}
 </style>
-<header class="apphead"><div class="w">
-<a class="brand" href="/"><span class="logo"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9 15 2 2 4-4"/></svg></span><span><small id="unit"></small><b>เอกสารคุณภาพ</b></span></a>
-<nav class="iconnav" aria-label="ไปยังส่วนต่างๆ ของหน้า">
-<a href="#sec-sum"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>ภาพรวม</a>
-<a href="#sec-list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>ค้นหาเอกสาร</a>
-<a class="pill" href="/admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>สำหรับผู้คุมเอกสาร</a>
-</nav>
-</div></header>
+<header class="topbar"><div class="w"><a class="brand" href="/"><span class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9 15 2 2 4-4"/></svg></span><span><b>หน่วยเจาะเลือดเก็บสิ่งส่งตรวจและ POCT</b><small>โรงพยาบาลศรีนครินทร์ ระบบเอกสารคุณภาพ</small></span></a><a class="obtn" href="/admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>ผู้คุมเอกสาร</a></div></header>
+<section class="hero"><span class="c1"></span><span class="c2"></span><div class="w"><div class="eyebrow" id="unit"></div><h1>เอกสารคุณภาพที่ใช้งานอยู่</h1><p>ค้นหาและเปิดเอกสารคุณภาพฉบับปัจจุบันของหน่วย ทุกลิงก์เปิดฉบับล่าสุดเสมอ พิมพ์ออกมาเป็นสำเนาไม่ควบคุม</p><ol class="steps"><li><b>1</b>ค้นหารหัสหรือชื่อ</li><li><b>2</b>เปิดเอกสาร</li><li><b>3</b>อ่านหรือพิมพ์ใช้งาน</li></ol></div></section>
 
-<section class="w sum" id="sec-sum" aria-label="ภาพรวมเอกสาร">
+<section class="w sum lift" id="sec-sum" aria-label="ภาพรวมเอกสาร">
 <div class="card total"><span class="n" id="total">…</span><span class="lbl"><b>เอกสารที่ใช้งานอยู่</b><span id="totalSub">กำลังโหลดข้อมูล</span></span>
 <div class="barwrap"><div class="bar" id="bar"></div><div class="legend" id="legend"></div></div></div>
 <div id="tiles"></div>
@@ -84,7 +78,7 @@ mark{background:#ffe08a;color:#101b1f;border-radius:3px}
 {
 const {C,LV,esc,api,errText,daysFromToday,norm}=DC;
 const $=i=>document.getElementById(i);
-$('unit').textContent=[C.UNIT_NAME,C.DEPT_NAME].filter(Boolean).join(' · ');
+$('unit').textContent='ระบบเอกสารคุณภาพ · '+(C.DEPT_NAME||'');
 let docs=[],meta={},type='',q='',newOnly=false;
 const isNew=d=>{const n=daysFromToday(d.changed);return n!=null&&n<=0&&n>=-30};
 const hl=(s,w)=>{s=String(s||'');if(!w)return esc(s);const ns=norm(s),i=ns.indexOf(w);if(i<0)return esc(s);
