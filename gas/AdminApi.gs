@@ -1,7 +1,9 @@
 /**
  * API สำหรับผู้คุมเอกสาร (ต้องล็อกอิน)
- * ล็อกอินชั่วคราวด้วยชื่อ + รหัสผ่านใน Script Properties (ADMIN_PASSWORD)
- * ภายหลังเปลี่ยนเป็นล็อกอินผ่านระบบลาได้ โดยแก้เฉพาะ adminLogin_ และ requireAdmin_
+ * ล็อกอินได้ 2 แบบ
+ *  1) บัญชีรายคน เพิ่มจากแท็บ "ผู้ดูแล" (เก็บใน Script Properties ชื่อ admin_u_... เป็นค่า hash ไม่ใช่รหัสผ่านจริง)
+ *  2) รหัสหลัก ADMIN_PASSWORD ใน Script Properties ใช้ได้กับชื่อที่ไม่มีบัญชี เป็นทางสำรองเสมอ
+ * ภายหลังเปลี่ยนเป็นล็อกอินผ่านระบบลาได้ โดยแก้เฉพาะ adminLogin_ และ session_
  */
 
 var HISTORY_HEADERS = ['เวลา', 'เลขที่เอกสาร', 'การดำเนินการ', 'Rev เดิม', 'Rev ใหม่', 'วันที่มีผล',
@@ -12,7 +14,7 @@ var ACTION_LABEL = {
 };
 
 function adminRoutes_() {
-  return {
+  var routes = {
     login: adminLogin_,
     logout: adminLogout_,
     adminData: adminData_,
@@ -23,8 +25,23 @@ function adminRoutes_() {
     cancel: adminCancel_,
     history: adminHistory_,
     addDoc: adminAddDoc_,
-    register: adminRegister_
+    register: adminRegister_,
+    admins: adminUsers_,
+    adminAdd: adminUserAdd_,
+    adminUpdate: adminUserUpdate_,
+    changePassword: adminChangePassword_
   };
+  // บัญชีที่ใช้รหัสชั่วคราวอยู่ ทำได้แค่ตั้งรหัสใหม่กับออกจากระบบ
+  ['login', 'logout', 'changePassword'].forEach(function (k) { routes[k].open = true; });
+  Object.keys(routes).forEach(function (k) {
+    var fn = routes[k];
+    if (fn.open) return;
+    routes[k] = function (p, user) {
+      if (session_(p.token).must) throw new Error('MUST_CHANGE_PASSWORD');
+      return fn(p, user);
+    };
+  });
+  return routes;
 }
 
 /* ---------------- Auth ---------------- */
@@ -38,19 +55,28 @@ function adminLogin_(p) {
   var fails = +(cache.get(failKey) || 0);
   var allFails = +(cache.get('fail_all') || 0); // นับรวมทุกชื่อ กันการเปลี่ยนชื่อเพื่อเดารหัส
   if (fails >= 5 || allFails >= 20) throw new Error('TOO_MANY_ATTEMPTS');
-  var expected = PropertiesService.getScriptProperties().getProperty('ADMIN_PASSWORD');
-  if (!expected) throw new Error('ADMIN_PASSWORD_NOT_SET');
-  if (!safeEqual_(pass.trim(), String(expected).trim())) {
+  var acc = findAdminByName_(name);
+  var ok;
+  if (acc) {
+    ok = safeEqual_(hashPassword_(pass, acc.salt), acc.hash);
+  } else {
+    var expected = PropertiesService.getScriptProperties().getProperty('ADMIN_PASSWORD');
+    if (!expected) throw new Error('ADMIN_PASSWORD_NOT_SET');
+    ok = safeEqual_(pass.trim(), String(expected).trim());
+  }
+  if (!ok) {
     cache.put(failKey, String(fails + 1), 600);
     cache.put('fail_all', String(allFails + 1), 600);
     log_(name, 'login_failed', '');
     throw new Error('BAD_LOGIN');
   }
+  if (acc && !acc.on) { log_(acc.name, 'login_disabled', ''); throw new Error('ACCOUNT_DISABLED'); }
   cache.remove(failKey);
   var token = Utilities.getUuid() + Utilities.getUuid().replace(/-/g, '');
-  cache.put('tok_' + token, name, 21600); // 6 ชั่วโมง
-  log_(name, 'login', '');
-  return { token: token, name: name, hours: 6 };
+  var ses = acc ? { n: acc.name, id: acc.id, v: acc.ver } : { n: name, main: true };
+  cache.put('tok_' + token, JSON.stringify(ses), 21600); // 6 ชั่วโมง
+  log_(ses.n, 'login', acc ? 'บัญชีรายคน' : 'รหัสหลัก');
+  return { token: token, name: ses.n, hours: 6, mustChange: !!(acc && acc.must) };
 }
 
 function adminLogout_(p, user) {
@@ -59,11 +85,157 @@ function adminLogout_(p, user) {
   return { done: true };
 }
 
-function requireAdmin_(token) {
+function requireAdmin_(token) { return session_(token).name; }
+
+/** อ่าน session และตรวจกับบัญชีปัจจุบันทุกครั้ง ปิดบัญชีหรือรีเซ็ตรหัสจึงมีผลทันที */
+function session_(token) {
   if (!token) throw new Error('UNAUTHORIZED');
-  var name = CacheService.getScriptCache().get('tok_' + token);
-  if (!name) throw new Error('UNAUTHORIZED');
-  return name;
+  var raw = CacheService.getScriptCache().get('tok_' + token);
+  if (!raw) throw new Error('UNAUTHORIZED');
+  var t;
+  try { t = JSON.parse(raw); } catch (e) { throw new Error('UNAUTHORIZED'); }
+  if (t && t.main === true) return { name: t.n, main: true, manage: true, must: false, id: '' };
+  var acc = t && t.id ? readAdmin_(t.id) : null;
+  if (!acc || !acc.on || acc.ver !== t.v) throw new Error('UNAUTHORIZED');
+  return { name: acc.name, main: false, manage: !!acc.manage, must: !!acc.must, id: acc.id };
+}
+
+/* ---------------- บัญชีผู้ดูแล ---------------- */
+
+var ADMIN_KEY = 'admin_u_';
+
+function readAdmin_(id) {
+  if (!/^[a-f0-9]{12}$/.test(String(id || ''))) return null;
+  var raw = PropertiesService.getScriptProperties().getProperty(ADMIN_KEY + id);
+  return raw ? JSON.parse(raw) : null;
+}
+
+function saveAdmin_(a) { PropertiesService.getScriptProperties().setProperty(ADMIN_KEY + a.id, JSON.stringify(a)); }
+
+function listAdmins_() {
+  var all = PropertiesService.getScriptProperties().getProperties();
+  return Object.keys(all).filter(function (k) { return k.indexOf(ADMIN_KEY) === 0; })
+    .map(function (k) { return JSON.parse(all[k]); })
+    .sort(function (a, b) { return a.name < b.name ? -1 : a.name > b.name ? 1 : 0; });
+}
+
+function nameKey_(n) { return String(n || '').normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase(); }
+
+function findAdminByName_(name) {
+  var k = nameKey_(name);
+  return listAdmins_().filter(function (a) { return nameKey_(a.name) === k; })[0] || null;
+}
+
+function hashPassword_(pass, salt) {
+  var h = String(salt) + '|' + String(pass);
+  for (var i = 0; i < 300; i++) {
+    h = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + '|' + h, Utilities.Charset.UTF_8));
+  }
+  return h;
+}
+
+/** ตั้งรหัสให้บัญชี (เพิ่ม ver เพื่อให้ session เดิมหลุดทั้งหมด) */
+function setPassword_(a, pass, must) {
+  a.salt = Utilities.getUuid();
+  a.hash = hashPassword_(pass, a.salt);
+  a.must = must;
+  a.ver = (a.ver || 0) + 1;
+}
+
+/** รหัสชั่วคราว 10 ตัว ไม่มีตัวที่อ่านสับสน (0 O 1 l I) */
+function tempPassword_() {
+  var abc = 'abcdefghjkmnpqrstuvwxyz23456789';
+  var out = '';
+  while (out.length < 10) {
+    var hex = Utilities.getUuid().replace(/-/g, '');
+    // ข้ามไบต์ที่มีบิตคงที่ของ UUID (ตำแหน่ง 12-17) และไบต์ที่ทำให้สุ่มไม่เท่ากัน
+    for (var i = 0; i < 32 && out.length < 10; i += 2) {
+      if (i >= 12 && i < 18) continue;
+      var n = parseInt(hex.substr(i, 2), 16);
+      if (n < 248) out += abc[n % 31];
+    }
+  }
+  return out;
+}
+
+function requireManager_(token) {
+  var s = session_(token);
+  if (!s.manage) throw new Error('FORBIDDEN');
+  return s;
+}
+
+function withAdminLock_(fn) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) throw new Error('BUSY');
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+
+function adminUsers_(p) {
+  var s = session_(p.token);
+  var out = { me: { id: s.id, name: s.name, main: s.main, manage: s.manage }, rows: [] };
+  if (!s.manage) return out;
+  out.rows = listAdmins_().map(function (a) {
+    return { id: a.id, name: a.name, on: !!a.on, manage: !!a.manage, must: !!a.must, created: a.created, by: a.by };
+  });
+  return out;
+}
+
+function adminUserAdd_(p, user) {
+  requireManager_(p.token);
+  var name = String(p.name || '').normalize('NFC').replace(/\s+/g, ' ').trim();
+  if (!name) throw new Error('MISSING_FIELDS');
+  if (name.length < 2 || name.length > 60 || /^[=+\-@]/.test(name) || /[\u0000-\u001f\u200b-\u200f\ufeff]/.test(name)) throw new Error('BAD_NAME');
+  return withAdminLock_(function () {
+    if (findAdminByName_(name)) throw new Error('NAME_EXISTS');
+    var temp = tempPassword_();
+    var a = { id: Utilities.getUuid().replace(/-/g, '').slice(0, 12), name: name, on: true, manage: p.manage === true, created: nowText_(), by: user };
+    setPassword_(a, temp, true);
+    saveAdmin_(a);
+    log_(user, 'admin_add', name + (a.manage ? ' (จัดการผู้ดูแลได้)' : ''));
+    return { name: name, temp: temp };
+  });
+}
+
+function adminUserUpdate_(p, user) {
+  var s = requireManager_(p.token);
+  return withAdminLock_(function () {
+    var a = readAdmin_(p.id);
+    if (!a) throw new Error('ADMIN_NOT_FOUND');
+    if (a.id === s.id) throw new Error('SELF_CHANGE');
+    var out = { name: a.name };
+    if (p.op === 'reset') { out.temp = tempPassword_(); setPassword_(a, out.temp, true); }
+    else if (p.op === 'on') a.on = true;
+    else if (p.op === 'off') { a.on = false; a.ver++; }
+    else if (p.op === 'grant') a.manage = true;
+    else if (p.op === 'revoke') a.manage = false;
+    else if (p.op === 'remove') PropertiesService.getScriptProperties().deleteProperty(ADMIN_KEY + a.id);
+    else throw new Error('BAD_ACTION');
+    if (p.op !== 'remove') saveAdmin_(a);
+    log_(user, 'admin_' + p.op, a.name);
+    return out;
+  });
+}
+
+function adminChangePassword_(p, user) {
+  var s = session_(p.token);
+  if (s.main) throw new Error('MAIN_PASSWORD');
+  var cur = String(p.current || ''), next = String(p.next || '');
+  if (next.length < 8 || next.length > 100 || next !== next.trim()) throw new Error('WEAK_PASSWORD');
+  var cache = CacheService.getScriptCache(), key = 'fail_cp_' + s.id, fails = +(cache.get(key) || 0);
+  if (fails >= 5) throw new Error('TOO_MANY_ATTEMPTS');
+  return withAdminLock_(function () {
+    var a = readAdmin_(s.id);
+    if (!a || !a.on) throw new Error('UNAUTHORIZED');
+    if (!safeEqual_(hashPassword_(cur, a.salt), a.hash)) { cache.put(key, String(fails + 1), 600); throw new Error('BAD_CURRENT'); }
+    if (cur === next) throw new Error('SAME_PASSWORD');
+    if (nameKey_(next) === nameKey_(a.name)) throw new Error('WEAK_PASSWORD');
+    setPassword_(a, next, false);
+    saveAdmin_(a);
+    cache.remove(key);
+    cache.put('tok_' + p.token, JSON.stringify({ n: a.name, id: a.id, v: a.ver }), 21600);
+    log_(user, 'admin_password_changed', '');
+    return { done: true };
+  });
 }
 
 function safeEqual_(a, b) {

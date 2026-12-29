@@ -78,6 +78,10 @@ td input[type=text]{min-height:36px;width:120px;font-size:14px}
 .recent{font-size:14px;gap:10px}
 @media(max-width:700px){.addform fieldset.g3,.g3,.addform fieldset.g2,.g2{grid-template-columns:minmax(0,1fr)}.span2{grid-column:auto}}
 
+.admck{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:8px;min-height:44px}.admck input{width:18px;height:18px}
+.admact{display:inline-flex;flex-wrap:wrap;gap:6px}.admact .btn{font-size:14px;padding:6px 10px}
+.admcode{font:600 24px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.06em;user-select:all;margin:4px 0}
+[hidden]{display:none!important}
 </style>
 </head><body class="app">
 <header class="topbar"><div class="w"><a class="brand" href="/admin"><span class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9 15 2 2 4-4"/></svg></span><span><b>หน่วยเจาะเลือดเก็บสิ่งส่งตรวจและ POCT</b><small>โรงพยาบาลศรีนครินทร์ ระบบเอกสารคุณภาพ</small></span></a><span class="who" id="who"></span><a class="obtn" id="sheetLink" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>เปิดทะเบียน</a><a class="obtn" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>หน้าผู้ใช้</a><button class="obtn" id="logout" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>ออกจากระบบ</button></div></header>
@@ -90,11 +94,21 @@ td input[type=text]{min-height:36px;width:120px;font-size:14px}
 <label>รหัสผ่าน<input type="password" id="lpass" autocomplete="current-password" required></label>
 <button class="btn pri" style="width:100%">เข้าสู่ระบบ</button>
 <div id="lmsg"></div>
+</form>
+<form class="login" id="mustForm" hidden>
+<h2>ตั้งรหัสผ่านใหม่</h2>
+<p class="muted" style="margin:0 0 8px">รหัสที่ได้รับเป็นรหัสชั่วคราว ตั้งรหัสของคุณเองก่อนเริ่มใช้งาน</p>
+<input type="text" id="muser" autocomplete="username" hidden>
+<label>รหัสชั่วคราว<input type="password" id="mcur" autocomplete="current-password" required></label>
+<label>รหัสใหม่ (อย่างน้อย 8 ตัว)<input type="password" id="mnew" autocomplete="new-password" minlength="8" maxlength="100" required></label>
+<label>รหัสใหม่อีกครั้ง<input type="password" id="mnew2" autocomplete="new-password" required></label>
+<button class="btn pri" style="width:100%">บันทึกรหัสใหม่</button>
+<div id="mmsg"></div>
 </form></div>
 
 <div id="app" hidden>
 <nav class="tabs"><div class="w" id="tabs">
-<a href="#review">รอบทบทวน</a><a href="#add">เพิ่มเอกสารใหม่</a><a href="#import">นำเข้าเอกสาร (ทบทวน/แก้ไข)</a><a href="#scan">สแกนจับคู่ไฟล์</a><a href="#cancel">ยกเลิกเอกสาร</a><a href="#masterlist">บัญชีแม่บท (PDF)</a><a href="#history">ประวัติ</a>
+<a href="#review">รอบทบทวน</a><a href="#add">เพิ่มเอกสารใหม่</a><a href="#import">นำเข้าเอกสาร (ทบทวน/แก้ไข)</a><a href="#scan">สแกนจับคู่ไฟล์</a><a href="#cancel">ยกเลิกเอกสาร</a><a href="#masterlist">บัญชีแม่บท (PDF)</a><a href="#history">ประวัติ</a><a href="#admins">ผู้ดูแล</a>
 </div></nav>
 <main class="w">
 
@@ -211,6 +225,22 @@ td input[type=text]{min-height:36px;width:120px;font-size:14px}
 <div class="row"><input type="search" id="hq" placeholder="ค้นหาเลขที่เอกสารหรือการดำเนินการ" style="flex:1 1 300px"></div>
 <div id="histOut"></div>
 </section>
+
+<section data-tab="admins">
+<h2>ผู้ดูแล</h2>
+<div id="admMsg"></div>
+<div id="admManage" hidden>
+<p class="muted" style="margin-top:-6px">แต่ละคนมีรหัสของตัวเอง ประวัติจึงบอกได้ว่าใครเป็นคนแก้</p>
+<form id="admForm" class="row"><label style="flex:1 1 260px">ชื่อผู้ดูแล (ใช้เข้าสู่ระบบ)<input type="text" id="admName" maxlength="60" autocomplete="off" required></label><label class="admck"><input type="checkbox" id="admMg"> จัดการผู้ดูแลได้</label><button class="btn pri" id="admAddBtn">เพิ่มผู้ดูแล</button></form>
+<div id="admTemp" aria-live="polite"></div>
+<div id="admList"></div>
+</div>
+<div id="admPw" hidden>
+<h3>เปลี่ยนรหัสผ่านของฉัน</h3>
+<form id="pwForm" class="row"><input type="text" id="pwUser" autocomplete="username" hidden><label>รหัสปัจจุบัน<input type="password" id="pwCur" autocomplete="current-password" required></label><label>รหัสใหม่ (อย่างน้อย 8 ตัว)<input type="password" id="pwNew" autocomplete="new-password" minlength="8" maxlength="100" required></label><label>รหัสใหม่อีกครั้ง<input type="password" id="pwNew2" autocomplete="new-password" required></label><button class="btn">เปลี่ยนรหัสผ่าน</button></form>
+<div id="pwMsg"></div>
+</div>
+</section>
 </main>
 <footer class="appfoot"><div class="by"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/><path d="M3.2 12H9l.5-1 2 4.5 2-7 1.5 3.5h5.3"/></svg>พัฒนาโดย ทนพญ. มุกดารัตน์ สุพัฒน์ · โรงพยาบาลศรีนครินทร์</div><div>ระบบเอกสารคุณภาพ · ผู้คุมเอกสาร</div></footer>
 </div>
@@ -225,19 +255,28 @@ const $=i=>document.getElementById(i);
 const S={token:'',name:'',data:null,preview:[]};
 const store={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){}}};
 const msg=(el,t,kind)=>{$(el).innerHTML=t?`<div class="msg ${kind||''}">${t}</div>`:''};
-const call=async(action,p)=>{try{return await api(action,Object.assign({token:S.token},p||{}),true)}catch(err){if(err.code==='UNAUTHORIZED')showLogin(errText(err.code));throw err}};
+const call=async(action,p)=>{try{return await api(action,Object.assign({token:S.token},p||{}),true)}catch(err){if(err.code==='UNAUTHORIZED')showLogin(errText(err.code));if(err.code==='MUST_CHANGE_PASSWORD')showMust();throw err}};
 function confirmBox(title,html){return new Promise(res=>{$('dlgT').textContent=title;$('dlgB').innerHTML=html;const d=$('dlg');
  const done=v=>{d.close();$('dlgYes').onclick=$('dlgNo').onclick=null;res(v)};$('dlgYes').onclick=()=>done(true);$('dlgNo').onclick=()=>done(false);d.oncancel=()=>done(false);d.showModal()})}
 const stTag=s=>`<span class="tag ${s==='ใช้งาน'?'ok':s==='รอขึ้นทะเบียน'?'warn':s==='รอยกเลิก'?'bad':''}">${esc(s)}</span>`;
 
 /* ---------- login ---------- */
-function showLogin(t){$('hero').classList.remove('slim');S.token='';store.set('dc_token',null);$('app').hidden=true;$('logout').hidden=true;$('who').textContent='';$('loginBox').hidden=false;msg('lmsg',t?esc(t):'',t?'bad':'')}
+function showLogin(t){$('hero').classList.remove('slim');S.token='';store.set('dc_token',null);$('app').hidden=true;$('logout').hidden=true;$('who').textContent='';$('loginBox').hidden=false;$('loginForm').hidden=false;$('mustForm').hidden=true;$('mustForm').reset();$('admTemp').innerHTML='';$('admList').innerHTML='';msg('lmsg',t?esc(t):'',t?'bad':'')}
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();
  if(!C.API_URL)return msg('lmsg',esc(errText('NO_API')),'bad');
  msg('lmsg','<span class="spin"></span> กำลังตรวจสอบ');
- try{const r=await api('login',{name:$('lname').value,password:$('lpass').value},true);S.token=r.token;S.name=r.name;store.set('dc_token',r.token);store.set('dc_name',r.name);$('lpass').value='';start()}
+ try{const r=await api('login',{name:$('lname').value,password:$('lpass').value},true);S.token=r.token;S.name=r.name;store.set('dc_token',r.token);store.set('dc_name',r.name);$('lpass').value='';msg('lmsg','');if(r.mustChange)showMust();else start()}
  catch(err){msg('lmsg',esc(errText(err.code||'NETWORK',err.detail)),'bad')}});
 $('logout').addEventListener('click',async()=>{try{await call('logout')}catch(e){}showLogin('')});
+
+function showMust(){$('app').hidden=true;$('loginBox').hidden=false;$('loginForm').hidden=true;$('mustForm').hidden=false;$('muser').value=S.name;$('logout').hidden=false;$('who').textContent=S.name;msg('mmsg','');$('mcur').focus()}
+async function changePw(cur,n1,n2,out){
+ if($(n1).value!==$(n2).value){msg(out,'รหัสใหม่ 2 ช่องไม่ตรงกัน','bad');return false}
+ msg(out,'<span class="spin"></span> กำลังบันทึก');
+ try{await call('changePassword',{current:$(cur).value,next:$(n1).value});return true}
+ catch(err){msg(out,esc(errText(err.code||'NETWORK',err.detail)),'bad');return false}}
+$('mustForm').addEventListener('submit',async e=>{e.preventDefault();if(await changePw('mcur','mnew','mnew2','mmsg')){$('mustForm').reset();$('mustForm').hidden=true;$('loginForm').hidden=false;start()}});
+$('pwForm').addEventListener('submit',async e=>{e.preventDefault();if(await changePw('pwCur','pwNew','pwNew2','pwMsg')){$('pwForm').reset();msg('pwMsg','เปลี่ยนรหัสผ่านแล้ว เครื่องอื่นที่ใช้บัญชีนี้ต้องเข้าสู่ระบบใหม่','ok')}});
 
 async function start(){
  $('loginBox').hidden=true;$('app').hidden=false;$('hero').classList.add('slim');$('logout').hidden=false;$('who').textContent=S.name;
@@ -256,11 +295,12 @@ async function loadData(){
 $('reload').addEventListener('click',loadData);
 
 /* ---------- tabs ---------- */
-const TABS=['review','add','import','scan','cancel','masterlist','history'];
+const TABS=['review','add','import','scan','cancel','masterlist','history','admins'];
 function route(){const t=TABS.includes(location.hash.slice(1))?location.hash.slice(1):'review';
  document.querySelectorAll('section[data-tab]').forEach(s=>s.classList.toggle('on',s.dataset.tab===t));
  document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+t)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  if(t==='history'&&S.token)loadHistory();
+ if(t==='admins'&&S.token)loadAdmins();else $('admTemp').innerHTML='';
  if(t==='add'&&S.data)initAdd();
  if(t==='masterlist'&&S.data)initMaster();}
 addEventListener('hashchange',route);
@@ -530,6 +570,26 @@ async function loadHistory(){msg('histOut','<span class="spin"></span> กำล
 function renderHist(){const q=$('hq').value.trim().toLowerCase();const rows=hist.filter(r=>!q||r.join(' ').toLowerCase().includes(q));
  $('histOut').innerHTML=table(rows.slice(0,500),[['เวลา',r=>esc(r[0])],['เลขที่',r=>`<span class="code">${esc(r[1])}</span>`],['การดำเนินการ',r=>esc(r[2])],['Rev',r=>esc(r[3]?r[3]+(r[4]?' → '+r[4]:''):r[4])],['วันที่มีผล',r=>esc(r[5])],['ผู้ดำเนินการ',r=>esc(r[8])],['หมายเหตุ',r=>esc(r[9])]])}
 $('hq').addEventListener('input',renderHist);
+
+/* ---------- admins ---------- */
+let admins=[];
+async function loadAdmins(){
+ if(!admins.length)msg('admMsg','<span class="spin"></span> กำลังโหลด');
+ try{const r=await call('admins');admins=r.rows;msg('admMsg','');$('admManage').hidden=!r.me.manage;$('admPw').hidden=r.me.main;$('pwUser').value=r.me.name;
+  if(r.me.manage)$('admList').innerHTML=table(admins,[['ชื่อ',a=>`<b>${esc(a.name)}</b>${a.id===r.me.id?' (คุณ)':''}`],['สถานะ',a=>a.on?(a.must?'<span class="tag warn">รอตั้งรหัสใหม่</span>':'<span class="tag ok">ใช้งาน</span>'):'<span class="tag bad">ปิดใช้งาน</span>'],['สิทธิ์',a=>a.manage?'จัดการผู้ดูแลได้':'จัดการเอกสาร'],['เพิ่มเมื่อ',a=>esc(a.created)+'<br><span class="muted">โดย '+esc(a.by)+'</span>'],
+   ['จัดการ',a=>a.id===r.me.id?'<span class="muted">เปลี่ยนรหัสด้านล่าง</span>':`<span class="admact">${[['reset','รีเซ็ตรหัส'],a.on?['off','ปิดใช้งาน']:['on','เปิดใช้งาน'],a.manage?['revoke','ถอนสิทธิ์จัดการ']:['grant','ให้สิทธิ์จัดการ'],['remove','ลบ']].map(b=>`<button class="btn" data-adm="${a.id}" data-op="${b[0]}">${b[1]}</button>`).join('')}</span>`]]);
+ }catch(err){$('admManage').hidden=true;$('admPw').hidden=true;msg('admMsg',err.code==='BAD_ACTION'?'ส่วนนี้ยังใช้ไม่ได้ ต้องวางไฟล์ AdminApi.gs ฉบับใหม่ใน Apps Script แล้ว Deploy เป็น New version ก่อน':esc(errText(err.code||'NETWORK',err.detail)),'bad')}}
+function showTemp(r){$('admTemp').innerHTML=`<div class="msg ok">รหัสชั่วคราวของ <b>${esc(r.name)}</b><div class="admcode">${esc(r.temp)}</div>แสดงครั้งเดียว ส่งให้เจ้าตัวโดยตรง ระบบจะให้ตั้งรหัสใหม่เมื่อเข้าครั้งแรก</div>`}
+$('admForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('admAddBtn');if(b.disabled)return;b.disabled=true;$('admTemp').innerHTML='<div class="msg"><span class="spin"></span> กำลังเพิ่ม</div>';
+ try{const r=await call('adminAdd',{name:$('admName').value,manage:$('admMg').checked});$('admForm').reset();showTemp(r);loadAdmins()}
+ catch(err){msg('admTemp',esc(errText(err.code||'NETWORK',err.detail)),'bad')}finally{b.disabled=false}});
+const ADMQ={reset:['รีเซ็ตรหัสผ่าน','รหัสเดิมใช้ไม่ได้ทันที และได้รหัสชั่วคราวใหม่'],off:['ปิดใช้งาน','เข้าระบบไม่ได้ทันที เปิดคืนได้ภายหลัง'],on:['เปิดใช้งาน','เข้าสู่ระบบได้อีกครั้งด้วยรหัสเดิม'],grant:['ให้สิทธิ์จัดการผู้ดูแล','เพิ่ม ปิด ลบ และรีเซ็ตรหัสผู้ดูแลคนอื่นได้'],revoke:['ถอนสิทธิ์จัดการผู้ดูแล','ยังจัดการเอกสารได้ตามเดิม'],remove:['ลบผู้ดูแล','บัญชีถูกลบถาวร ประวัติที่เคยทำไว้ยังอยู่']};
+$('admList').addEventListener('click',async e=>{const b=e.target.closest('[data-adm]');if(!b)return;const a=admins.find(x=>x.id===b.dataset.adm),op=b.dataset.op,q=ADMQ[op];
+ if(!a||!await confirmBox(q[0],`<p><b>${esc(a.name)}</b></p><p>${q[1]}</p>`))return;
+ b.disabled=true;$('admTemp').innerHTML='';
+ try{const r=await call('adminUpdate',{id:a.id,op});if(r.temp)showTemp(r);else msg('admTemp',esc(q[0]+' '+a.name+' แล้ว'),'ok')}
+ catch(err){msg('admTemp',esc(errText(err.code||'NETWORK',err.detail)),'bad')}
+ loadAdmins()});
 
 /* ---------- boot ---------- */
 S.token=store.get('dc_token')||'';S.name=store.get('dc_name')||'';
