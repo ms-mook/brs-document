@@ -26,6 +26,7 @@ function adminRoutes_() {
     history: adminHistory_,
     addDoc: adminAddDoc_,
     register: adminRegister_,
+    masterSave: adminMasterSave_,
     admins: adminUsers_,
     adminAdd: adminUserAdd_,
     adminUpdate: adminUserUpdate_,
@@ -246,6 +247,30 @@ function safeEqual_(a, b) {
   return diff === 0;
 }
 
+/* ---------------- ตั้งค่าบัญชีแม่บท (PDF) ที่หน้าผู้ใช้เห็น ---------------- */
+
+function adminMasterSave_(p, user) {
+  var form = {}, color = {};
+  Object.keys(p.form || {}).forEach(function (t) {
+    if (!/^(QM|QP|WI|SD|CF|FM)$/.test(t)) return;
+    var no = String(p.form[t][0] || '').trim(), date = String(p.form[t][1] || '').trim();
+    if (!no || no.length > 30) throw new Error('MISSING_FIELDS');
+    if (!/^\d{2}\/\d{2}\/25\d{2}$/.test(date)) throw new Error('BAD_DATE');
+    form[t] = [no, date];
+  });
+  // เก็บสีเฉพาะเอกสารรอบปัจจุบัน ค่าของรอบเก่าจึงไม่สะสม
+  var live = {};
+  readMaster_().rows.forEach(function (r) { if (r[COL.STATUS] !== STATUS.CANCELLED) live[r[COL.CODE] + '|' + r[COL.START]] = true; });
+  Object.keys(p.color || {}).forEach(function (k) {
+    if (live[k] && /^(new|revised|normal)$/.test(p.color[k])) color[k] = p.color[k];
+  });
+  var out = { form: form, color: color, wm: p.wm !== false, red: p.red !== false, by: user, at: nowText_() };
+  PropertiesService.getScriptProperties().setProperty('MASTER_PDF', JSON.stringify(out));
+  clearPublicCache_();
+  log_(user, 'master_pdf_settings', { form: form, colors: Object.keys(color).length });
+  return out;
+}
+
 /* ---------------- ข้อมูลหน้า Admin ---------------- */
 
 function adminData_(p, user) {
@@ -267,6 +292,8 @@ function adminData_(p, user) {
       obsolete: cfg.OBSOLETE_FOLDER_ID || '', source: cfg.SOURCE_FOLDER_ID || ''
     },
     sheetUrl: ss_().getUrl(),
+    ml: masterSettings_(),
+    mlReady: true,
     docs: m.rows.map(function (r) {
       return {
         t: r[COL.TYPE], code: r[COL.CODE], base: r[COL.BASE], rev: r[COL.REV], name: r[COL.NAME],

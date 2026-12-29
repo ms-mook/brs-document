@@ -53,7 +53,7 @@ function doPost(e) {
 function handle_(action, p) {
   var isAdmin = false;
   try {
-    var publicRoutes = { list: apiList_, pdf: apiPdf_, ping: function () { return { time: nowText_() }; } };
+    var publicRoutes = { list: apiList_, pdf: apiPdf_, master: apiMaster_, ping: function () { return { time: nowText_() }; } };
     if (publicRoutes[action]) return json_({ ok: true, data: publicRoutes[action](p) });
     var adminRoutes = adminRoutes_();
     if (adminRoutes[action]) {
@@ -98,6 +98,32 @@ function apiList_() {
   var out = { docs: docs, pending: pending, updated: nowText_() };
   try { cache.put('public_list', JSON.stringify(out), 300); } catch (e) { /* ใหญ่เกิน cache ก็ข้ามไป */ }
   return out;
+}
+
+/** ข้อมูลบัญชีแม่บทสำหรับหน้าผู้ใช้ เฉพาะเอกสารที่เปิดให้ผู้ใช้เห็น และเฉพาะช่องที่พิมพ์ในบัญชีแม่บท */
+function apiMaster_() {
+  var cache = CacheService.getScriptCache();
+  var hit = cache.get('public_master');
+  if (hit) return JSON.parse(hit);
+  var docs = [];
+  readMaster_().rows.forEach(function (r) {
+    if (PUBLIC_STATUSES.indexOf(r[COL.STATUS]) < 0) return;
+    docs.push({
+      t: r[COL.TYPE], code: r[COL.CODE], base: r[COL.BASE], rev: r[COL.REV], name: r[COL.NAME], ref: r[COL.REF],
+      start: r[COL.START], due: r[COL.DUE], st: r[COL.STATUS], cancel: r[COL.CANCEL], changed: r[COL.CHANGED] || '',
+      hist: String(r[COL.HIST] || '').split(' / ')[0], note: r[COL.NOTE],
+      author: r[COL.AUTHOR], reviewer: r[COL.REVIEWER], approver: r[COL.APPROVER]
+    });
+  });
+  var out = { docs: docs, ml: masterSettings_(), updated: nowText_() };
+  try { cache.put('public_master', JSON.stringify(out), 300); } catch (e) { /* ใหญ่เกิน cache ก็ข้ามไป */ }
+  return out;
+}
+
+/** ค่าหัวฟอร์มและสีที่ผู้คุมเอกสารบันทึกไว้ (null = ยังไม่เคยบันทึก) */
+function masterSettings_() {
+  var raw = PropertiesService.getScriptProperties().getProperty('MASTER_PDF');
+  try { return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
 }
 
 /** ส่งไฟล์ PDF ของเอกสาร (ค้นจากรหัสเอกสาร ไม่รับ File ID จากผู้ใช้โดยตรง) */
@@ -188,7 +214,11 @@ function columnLetter_(n) {
   return s;
 }
 
-function clearPublicCache_() { CacheService.getScriptCache().remove('public_list'); }
+function clearPublicCache_() {
+  var c = CacheService.getScriptCache();
+  c.remove('public_list');
+  c.remove('public_master');
+}
 
 /** อ่านค่าจากแท็บ Config (คอลัมน์ A = ชื่อ, B = ค่า) */
 var CONFIG_MEMO_ = null;

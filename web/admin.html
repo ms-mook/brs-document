@@ -212,11 +212,12 @@ td input[type=text]{min-height:36px;width:120px;font-size:14px}
 <label class="ck"><input type="checkbox" id="mRed" checked>วันที่เป็นสีแดง</label>
 <label class="ck"><input type="checkbox" id="mPend">รวมเอกสารรอขึ้นทะเบียน</label>
 </div>
-<div class="row"><button class="btn pri" id="mExport">ส่งออก PDF</button><span class="muted" id="mInfo"></span></div>
+<div class="row"><button class="btn pri" id="mExport">ส่งออก PDF</button><button class="btn" id="mPub">ใช้การตั้งค่านี้กับหน้าผู้ใช้</button><a class="btn" id="mView" href="/master" target="_blank" rel="noopener">ดูหน้าผู้ใช้</a><span class="muted" id="mInfo"></span></div>
 <p class="muted" style="margin:0;font-size:14px">ในหน้าต่างพิมพ์ เลือกปลายทาง "บันทึกเป็น PDF" (Save as PDF)</p>
+<div id="mState" style="font-size:14px;margin-top:6px"></div>
 <div id="mMsg"></div>
 <details class="ml-sec" id="mWarnBox" hidden><summary id="mWarnT"></summary><div id="mWarn"></div></details>
-<details class="ml-sec"><summary>ปรับสีรายฉบับ</summary><div><p class="muted" style="margin:0 0 8px;font-size:14px">ระบบเลือกให้จากช่องประวัติในทะเบียน ถ้าไม่ตรงให้เปลี่ยนที่นี่ (จำไว้เฉพาะเบราว์เซอร์นี้ และเฉพาะรอบนี้)</p><div id="mRows"></div></div></details>
+<details class="ml-sec"><summary>ปรับสีรายฉบับ</summary><div><p class="muted" style="margin:0 0 8px;font-size:14px">ระบบเลือกให้จากช่องประวัติในทะเบียน ถ้าไม่ตรงให้เปลี่ยนที่นี่ แล้วกด "ใช้การตั้งค่านี้กับหน้าผู้ใช้" (มีผลเฉพาะรอบนี้)</p><div id="mRows"></div></div></details>
 <div id="mlPrev" aria-label="ตัวอย่างก่อนส่งออก"></div>
 </section>
 
@@ -288,7 +289,7 @@ async function loadData(){
   $('sheetLink').href=S.data.sheetUrl;$('sheetLink').hidden=false;
   $('inboxLink').href='https://drive.google.com/drive/folders/'+S.data.folders.inbox;
   if(location.hash==='#add')initAdd();
-  if(location.hash==='#masterlist')initMaster();
+  pullMaster();if(location.hash==='#masterlist')initMaster();
   $('codes').innerHTML=S.data.docs.filter(d=>d.st!=='ยกเลิก').map(d=>`<option value="${esc(d.base)}">${esc(d.name)}</option>`).join('');
  }catch(err){msg('dueList',esc(errText(err.code||'NETWORK',err.detail)),'bad')}
 }
@@ -529,6 +530,16 @@ let mOv=keep.get('ml_color'),mForms=keep.get('ml_form');
 const mTypes=()=>Object.keys(LV).filter(t=>S.data.docs.some(d=>d.t===t&&d.st!=='ยกเลิก'));
 const mFormOf=t=>mForms[t]||MasterPDF.form(t);
 function mOpts(){const f={};mTypes().forEach(t=>f[t]=mFormOf(t));return{form:f,watermark:$('mWm').checked,redDates:$('mRed').checked,pending:$('mPend').checked,ov:mOv}}
+/* ค่าที่บันทึกไว้บนระบบมาก่อนค่าที่จำในเบราว์เซอร์ */
+function pullMaster(){const m=S.data.ml;if(!m)return;mForms=Object.assign({},m.form);mOv=Object.assign({},m.color);$('mWm').checked=m.wm;$('mRed').checked=m.red;keep.set('ml_form',mForms);keep.set('ml_color',mOv)}
+const mNow=()=>{const o=mOpts(),live=new Set(S.data.docs.filter(d=>d.st!=='ยกเลิก').map(d=>d.code+'|'+d.start)),c={};Object.keys(mOv).sort().forEach(k=>{if(live.has(k))c[k]=mOv[k]});return{form:o.form,color:c,wm:o.watermark,red:o.redDates}};
+function mStateShow(){const ok=S.data.mlReady,m=S.data.ml,now=mNow();$('mPub').hidden=!ok;$('mView').hidden=!ok;
+ const f={};Object.keys(now.form).forEach(t=>f[t]=(m&&m.form[t])||MasterPDF.form(t));const c={};if(m)Object.keys(m.color).sort().forEach(k=>c[k]=m.color[k]);
+ const same=JSON.stringify([now.form,now.color,now.wm,now.red])===JSON.stringify([f,c,m?m.wm:true,m?m.red:true]);
+ $('mPub').disabled=same;$('mState').className=ok&&!same?'ml-red':'muted';
+ $('mState').textContent=!ok?'การแสดงบนหน้าผู้ใช้จะใช้ได้เมื่ออัปเดต Apps Script (Code.gs และ AdminApi.gs)':same?(m?'หน้าผู้ใช้ใช้การตั้งค่านี้แล้ว · '+m.by+' '+m.at:'หน้าผู้ใช้ใช้ค่าเริ่มต้นตามไฟล์ตัวอย่าง'):'มีการตั้งค่าที่หน้าผู้ใช้ยังไม่เห็น'}
+$('mPub').addEventListener('click',async()=>{const b=$('mPub');b.disabled=true;msg('mMsg','<span class="spin"></span> กำลังบันทึก');
+ try{S.data.ml=await call('masterSave',mNow());msg('mMsg','บันทึกแล้ว หน้าผู้ใช้แสดงตามนี้ทันที','ok')}catch(err){msg('mMsg',esc(errText(err.code||'NETWORK',err.detail)),'bad')}mStateShow()});
 function initMaster(){
  const ts=mTypes();if(M.t!=='ALL'&&!ts.includes(M.t))M.t=ts[0]||'ALL';
  $('mType').innerHTML=[...ts,'ALL'].map(t=>`<button type="button" role="radio" aria-checked="${t===M.t}" data-mt="${t}">${t==='ALL'?'<b>ทุกระดับ</b> ในไฟล์เดียว':`<b>${t}</b> ${esc(LV[t][0])}`}</button>`).join('');
@@ -539,6 +550,7 @@ function initMaster(){
 async function renderMaster(){
  const run=++M.run,o=mOpts(),ts=M.t==='ALL'?mTypes():[M.t],docs=S.data.docs;
  const rows=ts.flatMap(t=>MasterPDF.rowsFor(docs,t,o)),n=k=>rows.filter(r=>r.cls===k).length;
+ mStateShow();
  const w=MasterPDF.warnings(docs,rows);
  $('mWarnBox').hidden=!w.length;$('mWarnT').textContent='ควรตรวจในทะเบียนก่อนส่งออก ('+w.length+')';
  $('mWarn').innerHTML=table(w,[['เลขที่',x=>`<span class="code">${esc(x[0])}</span>`],['สิ่งที่พบ',x=>esc(x[1])]]);

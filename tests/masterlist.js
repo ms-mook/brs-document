@@ -39,7 +39,7 @@ const errors = [];
   const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
   const srv = http.createServer((req, res) => {
     let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-    if (p.startsWith('/d/')) p = '/viewer.html'; if (p === '/') p = '/index.html'; if (p === '/admin') p = '/admin.html';
+    if (p.startsWith('/d/')) p = '/viewer.html'; if (p === '/') p = '/index.html'; if (p === '/admin') p = '/admin.html'; if (p === '/master') p = '/master.html';
     const f = path.join(WEB, p);
     if (!f.startsWith(WEB) || !fs.existsSync(f)) { res.writeHead(404); return res.end('nf'); }
     res.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
@@ -103,6 +103,24 @@ const errors = [];
   pg = await page({ width: 390, height: 844 });
   await pg.goto(base + '/admin#masterlist'); await pg.fill('#lname', 'm'); await pg.fill('#lpass', 'pw'); await pg.click('#loginForm button'); await pg.waitForSelector('#mlPrev .ml-page'); await pg.waitForTimeout(400);
   const sw = await pg.evaluate(() => document.documentElement.scrollWidth); check(sw <= 390, 'mobile overflow ' + sw); await shot(pg, '51-masterlist-phone', { fullPage: true }); await pg.close();
+  // ---- หน้าผู้ใช้ /master ----
+  pg = await page({ width: 1440, height: 1000 }); const up = await page({ width: 1440, height: 1000 });
+  for (const x of [pg, up]) await x.addInitScript(() => { window.print = () => { window.__printed = document.title; }; });
+  const M = env.sheets.MasterList.data, fm = M.find(r => r[2] === 'CF-CL-05-010'); 
+  await up.goto(base + '/'); await up.waitForSelector('.mlink'); await up.evaluate(() => scrollTo(0, 480)); await shot(up, '52-user-list');
+  await up.click('.mlink[href="/master?t=CF"]'); await up.waitForSelector('#mlPrev .ml-page'); check((await up.textContent('#mlPrev')).includes('31 ตุลาคม 2568'), 'user default form');
+  await pg.goto(base + '/admin#masterlist'); await pg.fill('#lname', 'm'); await pg.fill('#lpass', 'pw'); await pg.click('#loginForm button'); await pg.waitForSelector('#mlPrev .ml-page'); check(await pg.isDisabled('#mPub'), 'nothing to publish at first');
+  await pg.click('[data-mt="CF"]'); await pg.waitForTimeout(300); await pg.fill('#mDate', '31/01/2570'); await pg.press('#mDate', 'Tab'); await pg.waitForTimeout(300);
+  await pg.evaluate(() => document.querySelectorAll('details.ml-sec').forEach(d => d.open = true)); await pg.selectOption('[data-mk^="CF-CL-05-010-04"]', 'revised'); await pg.waitForTimeout(300);
+  check((await pg.textContent('#mState')).includes('ยังไม่เห็น'), 'unsaved state'); await pg.click('#mPub'); await pg.waitForSelector('#mMsg .ok'); check(await pg.isDisabled('#mPub'), 'published');
+  await up.reload(); await up.waitForSelector('#mlPrev .ml-page');
+  check(await up.evaluate(() => document.getElementById('mlPrev').textContent.includes('31 มกราคม 2570') && [...document.querySelectorAll('#mlPrev tr')].some(r => r.textContent.includes('CF-CL-05-010-04') && r.querySelector('.nw .r')?.textContent === '04')), 'user sees published date and colour'); await shot(up, '53-user-master');
+  for (const t of ['WI', 'SD', 'CF', 'FM', 'ALL']) { await up.click(`[data-t="${t}"]`); await pg.click(`[data-mt="${t}"]`); await up.waitForTimeout(600); const strip = () => [...document.querySelectorAll('#mlPrev .ml-page')].map(p => { const c = p.cloneNode(true); c.style.zoom = ''; return c.innerHTML; }).join(''); check(await up.evaluate(strip) === await pg.evaluate(strip), t + ' user = admin'); }
+  await up.click('#print'); await up.waitForFunction(() => window.__printed); const buf = await up.pdf({ printBackground: true, preferCSSPageSize: true }); const pd = await PDFDocument.load(buf); check(pd.getPageCount() === await up.locator('#mlPrev .ml-page').count(), 'pdf pages ' + pd.getPageCount());
+  const pub = JSON.parse(ctx.doGet({ parameter: { action: 'master' } }).content).data; check(pub.docs.every(d => ['ใช้งาน', 'รอยกเลิก'].includes(d.st)) && !('file' in pub.docs[0]) && !pub.docs.some(d => d.hist.includes(' / ')), 'public data limited');
+  const pr = (a, b) => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify({ action: a, ...b }) } }).content); check(pr('masterSave', { form: {} }).error === 'UNAUTHORIZED', 'save needs login');
+  const tk = pr('login', { name: 'm', password: 'pw' }).data.token; check(pr('masterSave', { token: tk, form: { WI: ['x', '1/1/70'] } }).error === 'BAD_DATE' && Object.keys(pr('masterSave', { token: tk, form: {}, color: { 'NOPE|x': 'new', 'CF-CL-05-010-04|zz': 'new' } }).data.color).length === 0, 'save validates');
+  await pg.close(); await up.close(); const ph = await page({ width: 390, height: 844 }); await ph.goto(base + '/master?t=WI'); await ph.waitForSelector('#mlPrev .ml-page'); check(await ph.evaluate(() => document.documentElement.scrollWidth <= 390 && document.getElementById('mlPrev').scrollWidth > 390), 'phone scrolls inside'); await shot(ph, '54-user-master-phone'); await ph.goto(base + '/'); await ph.waitForSelector('.mlink'); check(await ph.evaluate(() => document.documentElement.scrollWidth <= 390), 'phone list ok'); await shot(ph, '55-user-list-phone', { fullPage: false }); await ph.evaluate(() => document.querySelector('.grp').scrollIntoView()); await shot(ph, '56-user-grp-phone'); await ph.close();
   await browser.close(); srv.close();
   console.log(errors.length ? 'ERRORS:\n' + errors.join('\n') : 'ALL OK');
   process.exit(errors.length ? 1 : 0);

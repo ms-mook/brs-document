@@ -48,6 +48,7 @@ main{padding-top:8px;padding-bottom:10px}
 .grp h2{font-size:19px;margin:12px 0 6px;display:flex;gap:10px;align-items:center}
 .grp h2 i{width:12px;height:12px;border-radius:4px}
 .grp h2 small{font-weight:400;color:var(--mut);font-size:15px}
+.mlink{margin-left:auto;font-family:Sarabun,sans-serif;white-space:nowrap}
 .doc{border-top:1px solid var(--line)}
 .doc>button{all:unset;cursor:pointer;display:grid;grid-template-columns:160px minmax(0,1fr) 110px 110px 120px;gap:14px;align-items:start;padding:11px 6px;width:100%;box-sizing:border-box;border-radius:8px}
 .doc>button:hover{background:var(--soft)}
@@ -77,7 +78,7 @@ mark{background:#ffe08a;color:#101b1f;border-radius:3px}
 @media(max-width:640px){.doc>button{grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}.code{grid-column:1/-1}.colhead{display:none}.det{padding-left:6px}.iconnav a:not(.pill){min-width:56px;padding:6px}}
 .empty{padding:40px 0;color:var(--mut);text-align:center}
 </style>
-<header class="topbar"><div class="w"><a class="brand" href="/"><span class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9 15 2 2 4-4"/></svg></span><span><b>หน่วยเจาะเลือดเก็บสิ่งส่งตรวจและ POCT</b><small>โรงพยาบาลศรีนครินทร์ ระบบเอกสารคุณภาพ</small></span></a><a class="obtn" href="/admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>ผู้คุมเอกสาร</a></div></header>
+<header class="topbar"><div class="w"><a class="brand" href="/"><span class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9 15 2 2 4-4"/></svg></span><span><b>หน่วยเจาะเลือดเก็บสิ่งส่งตรวจและ POCT</b><small>โรงพยาบาลศรีนครินทร์ ระบบเอกสารคุณภาพ</small></span></a><a class="obtn" href="/master"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>บัญชีแม่บท</a><a class="obtn" href="/admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>ผู้คุมเอกสาร</a></div></header>
 <section class="hero"><span class="c1"></span><span class="c2"></span><div class="w"><div class="eyebrow" id="unit"></div><h1>เอกสารคุณภาพที่ใช้งานอยู่</h1><p>ค้นหาและเปิดเอกสารคุณภาพฉบับปัจจุบันของหน่วย ทุกลิงก์เปิดฉบับล่าสุดเสมอ พิมพ์ออกมาเป็นสำเนาไม่ควบคุม</p><ol class="steps"><li><b>1</b>ค้นหารหัสหรือชื่อ</li><li><b>2</b>เปิดเอกสาร</li><li><b>3</b>อ่านหรือพิมพ์ใช้งาน</li></ol></div></section>
 
 <section class="w sum lift" id="sec-sum" aria-label="ภาพรวมเอกสาร">
@@ -136,7 +137,7 @@ function render(){
  const w=norm(q);
  const list=docs.filter(d=>(!type||d.t===type)&&(!newOnly||isNew(d))&&(!w||(norm(d.code).includes(w)||norm(d.name).includes(w))));
  $('cnt').textContent=`พบ ${list.length} จาก ${docs.length} ฉบับ`;
- $('list').innerHTML=list.length?types().map(t=>{const g=list.filter(d=>d.t===t);return g.length?`<section class="grp"><h2><i style="background:${LV[t][1]}"></i>${t} ${LV[t][0]} <small>${g.length} ฉบับ</small></h2><div class="heads">${COLHEAD}${COLHEAD}</div><div class="rows">${g.map(d=>row(d,w)).join('')}</div></section>`:''}).join(''):'<p class="empty">ไม่พบเอกสารที่ตรงกับคำค้น ลองพิมพ์รหัสบางส่วน เช่น 005 หรือคำในชื่อเอกสาร</p>';
+ $('list').innerHTML=list.length?types().map(t=>{const g=list.filter(d=>d.t===t);return g.length?`<section class="grp"><h2><i style="background:${LV[t][1]}"></i>${t} ${LV[t][0]} <small>${g.length} ฉบับ</small><a class="obtn mlink" href="/master?t=${t}">บัญชีแม่บท (PDF)</a></h2><div class="heads">${COLHEAD}${COLHEAD}</div><div class="rows">${g.map(d=>row(d,w)).join('')}</div></section>`:''}).join(''):'<p class="empty">ไม่พบเอกสารที่ตรงกับคำค้น ลองพิมพ์รหัสบางส่วน เช่น 005 หรือคำในชื่อเอกสาร</p>';
  document.querySelectorAll('.chip[data-t]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===type)));
  document.querySelectorAll('.tile').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===type)));
  $('newOnly').setAttribute('aria-pressed',String(newOnly));
