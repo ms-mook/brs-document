@@ -6,7 +6,8 @@
 <meta name="claude:search" content="หน้าผู้คุมเอกสารของระบบเอกสารคุณภาพ ดูรอบทบทวน นำเข้าไฟล์ PDF จาก Inbox สแกนจับคู่ไฟล์ ยกเลิกเอกสาร ดูประวัติ และส่งออก Master list เป็น Excel">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;700&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
-<script src="/config.js"></script><script src="/common.js"></script>
+<link rel="stylesheet" href="/masterlist-pdf.css">
+<script src="/config.js"></script><script src="/common.js"></script><script src="/masterlist-pdf.js"></script>
 <style>
 header .who{font-size:14px;color:var(--mut);padding:0 6px}
 nav.tabs{border-bottom:1px solid var(--cardline);background:var(--page);position:sticky;top:0;z-index:2}
@@ -93,7 +94,7 @@ td input[type=text]{min-height:36px;width:120px;font-size:14px}
 
 <div id="app" hidden>
 <nav class="tabs"><div class="w" id="tabs">
-<a href="#review">รอบทบทวน</a><a href="#add">เพิ่มเอกสารใหม่</a><a href="#import">นำเข้าเอกสาร (ทบทวน/แก้ไข)</a><a href="#scan">สแกนจับคู่ไฟล์</a><a href="#cancel">ยกเลิกเอกสาร</a><a href="#history">ประวัติ</a>
+<a href="#review">รอบทบทวน</a><a href="#add">เพิ่มเอกสารใหม่</a><a href="#import">นำเข้าเอกสาร (ทบทวน/แก้ไข)</a><a href="#scan">สแกนจับคู่ไฟล์</a><a href="#cancel">ยกเลิกเอกสาร</a><a href="#masterlist">บัญชีแม่บท (PDF)</a><a href="#history">ประวัติ</a>
 </div></nav>
 <main class="w">
 
@@ -186,6 +187,25 @@ td input[type=text]{min-height:36px;width:120px;font-size:14px}
 <div id="cMsg"></div>
 </section>
 
+<section data-tab="masterlist">
+<h2>บัญชีแม่บทรายชื่อเอกสารคุณภาพ (PDF)</h2>
+<p class="muted" style="margin-top:-6px">ข้อมูลล่าสุดจากทะเบียน · <span class="ml-red">เลข Rev สีแดง</span> = แก้ไขและเปลี่ยน Rev ในรอบนี้ · <span class="ml-red">แดงทั้งแถว</span> = เอกสารเพิ่มใหม่</p>
+<div class="ml-ctl"><div><span class="lbl">ระดับเอกสาร</span><div class="typepick" id="mType" role="radiogroup" aria-label="ระดับเอกสาร"></div></div></div>
+<div class="ml-ctl">
+<label class="mOne">เลขที่แบบฟอร์ม<input type="text" id="mForm" maxlength="30"></label>
+<label class="mOne">ทบทวนล่าสุดวันที่ (พ.ศ.)<input type="text" id="mDate" inputmode="numeric" maxlength="10" placeholder="31/01/2570"></label>
+<label class="ck"><input type="checkbox" id="mWm" checked>ลายน้ำ "เอกสารสำเนา"</label>
+<label class="ck"><input type="checkbox" id="mRed" checked>วันที่เป็นสีแดง</label>
+<label class="ck"><input type="checkbox" id="mPend">รวมเอกสารรอขึ้นทะเบียน</label>
+</div>
+<div class="row"><button class="btn pri" id="mExport">ส่งออก PDF</button><span class="muted" id="mInfo"></span></div>
+<p class="muted" style="margin:0;font-size:14px">ในหน้าต่างพิมพ์ เลือกปลายทาง "บันทึกเป็น PDF" (Save as PDF)</p>
+<div id="mMsg"></div>
+<details class="ml-sec" id="mWarnBox" hidden><summary id="mWarnT"></summary><div id="mWarn"></div></details>
+<details class="ml-sec"><summary>ปรับสีรายฉบับ</summary><div><p class="muted" style="margin:0 0 8px;font-size:14px">ระบบเลือกให้จากช่องประวัติในทะเบียน ถ้าไม่ตรงให้เปลี่ยนที่นี่ (จำไว้เฉพาะเบราว์เซอร์นี้ และเฉพาะรอบนี้)</p><div id="mRows"></div></div></details>
+<div id="mlPrev" aria-label="ตัวอย่างก่อนส่งออก"></div>
+</section>
+
 <section data-tab="history">
 <h2>ประวัติการดำเนินการ</h2>
 <div class="row"><input type="search" id="hq" placeholder="ค้นหาเลขที่เอกสารหรือการดำเนินการ" style="flex:1 1 300px"></div>
@@ -229,18 +249,20 @@ async function loadData(){
   $('sheetLink').href=S.data.sheetUrl;$('sheetLink').hidden=false;
   $('inboxLink').href='https://drive.google.com/drive/folders/'+S.data.folders.inbox;
   if(location.hash==='#add')initAdd();
+  if(location.hash==='#masterlist')initMaster();
   $('codes').innerHTML=S.data.docs.filter(d=>d.st!=='ยกเลิก').map(d=>`<option value="${esc(d.base)}">${esc(d.name)}</option>`).join('');
  }catch(err){msg('dueList',esc(errText(err.code||'NETWORK',err.detail)),'bad')}
 }
 $('reload').addEventListener('click',loadData);
 
 /* ---------- tabs ---------- */
-const TABS=['review','add','import','scan','cancel','history'];
+const TABS=['review','add','import','scan','cancel','masterlist','history'];
 function route(){const t=TABS.includes(location.hash.slice(1))?location.hash.slice(1):'review';
  document.querySelectorAll('section[data-tab]').forEach(s=>s.classList.toggle('on',s.dataset.tab===t));
  document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+t)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  if(t==='history'&&S.token)loadHistory();
- if(t==='add'&&S.data)initAdd();}
+ if(t==='add'&&S.data)initAdd();
+ if(t==='masterlist'&&S.data)initMaster();}
 addEventListener('hashchange',route);
 
 /* ---------- review ---------- */
@@ -459,6 +481,48 @@ $('cancelForm').addEventListener('submit',async e=>{e.preventDefault();
  try{const r=await call('cancel',{code,date,reason:$('cReason').value});msg('cMsg',esc(r.code)+' เปลี่ยนสถานะเป็น "'+esc(r.status)+'" แล้ว'+(r.warn?'<br>คำเตือน: '+esc(r.warn):''),r.warn?'bad':'ok');$('cCode').value='';$('cReason').value='';$('cName').textContent='';loadData()}
  catch(err){msg('cMsg',esc(errText(err.code||'NETWORK',err.detail)),'bad')}
 });
+
+/* ---------- master list PDF ---------- */
+const M={t:'WI',pages:[],run:0};
+const keep={get(k){try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let mOv=keep.get('ml_color'),mForms=keep.get('ml_form');
+const mTypes=()=>Object.keys(LV).filter(t=>S.data.docs.some(d=>d.t===t&&d.st!=='ยกเลิก'));
+const mFormOf=t=>mForms[t]||MasterPDF.form(t);
+function mOpts(){const f={};mTypes().forEach(t=>f[t]=mFormOf(t));return{form:f,watermark:$('mWm').checked,redDates:$('mRed').checked,pending:$('mPend').checked,ov:mOv}}
+function initMaster(){
+ const ts=mTypes();if(M.t!=='ALL'&&!ts.includes(M.t))M.t=ts[0]||'ALL';
+ $('mType').innerHTML=[...ts,'ALL'].map(t=>`<button type="button" role="radio" aria-checked="${t===M.t}" data-mt="${t}">${t==='ALL'?'<b>ทุกระดับ</b> ในไฟล์เดียว':`<b>${t}</b> ${esc(LV[t][0])}`}</button>`).join('');
+ document.querySelectorAll('.mOne').forEach(e=>e.hidden=M.t==='ALL');
+ if(M.t!=='ALL'){const f=mFormOf(M.t);$('mForm').value=f[0];$('mDate').value=f[1]}
+ msg('mMsg','');renderMaster();
+}
+async function renderMaster(){
+ const run=++M.run,o=mOpts(),ts=M.t==='ALL'?mTypes():[M.t],docs=S.data.docs;
+ const rows=ts.flatMap(t=>MasterPDF.rowsFor(docs,t,o)),n=k=>rows.filter(r=>r.cls===k).length;
+ const w=MasterPDF.warnings(docs,rows);
+ $('mWarnBox').hidden=!w.length;$('mWarnT').textContent='ควรตรวจในทะเบียนก่อนส่งออก ('+w.length+')';
+ $('mWarn').innerHTML=table(w,[['เลขที่',x=>`<span class="code">${esc(x[0])}</span>`],['สิ่งที่พบ',x=>esc(x[1])]]);
+ $('mRows').innerHTML=table(rows,[['เลขที่',r=>`<span class="code">${esc(r.d.code)}</span>`],['ชื่อเอกสาร',r=>esc(r.d.name)],['ประวัติในทะเบียน',r=>esc(r.d.hist)||'<span class="muted">ว่าง</span>'],
+  ['สี',r=>`<select data-mk="${esc(r.d.code+'|'+r.d.start)}" data-auto="${r.auto}" aria-label="สีของ ${esc(r.d.code)}">${Object.keys(MasterPDF.LABEL).map(k=>`<option value="${k}"${k===r.cls?' selected':''}>${esc(MasterPDF.LABEL[k])}</option>`).join('')}</select>`]]);
+ const pages=await MasterPDF.build(docs,ts,o);
+ if(run!==M.run)return;
+ M.pages=pages;$('mlPrev').replaceChildren(...pages);fitMaster();
+ $('mInfo').textContent=`${rows.length} ฉบับ · ${pages.length} หน้า · แก้ไข ${n('revised')} · เพิ่มใหม่ ${n('new')}`;
+ $('mExport').disabled=!pages.length;
+}
+function fitMaster(){const b=$('mlPrev');if(!b.clientWidth)return;const z=Math.min(1,(b.clientWidth-32)/1123);b.querySelectorAll('.ml-page').forEach(p=>p.style.zoom=z)}
+addEventListener('resize',fitMaster);
+$('mType').addEventListener('click',e=>{const b=e.target.closest('[data-mt]');if(b){M.t=b.dataset.mt;initMaster()}});
+['mWm','mRed','mPend'].forEach(i=>$(i).addEventListener('change',renderMaster));
+['mForm','mDate'].forEach(i=>$(i).addEventListener('change',()=>{
+ const f=$('mForm').value.trim(),d=parseBE($('mDate').value);
+ if(!f||!d)return msg('mMsg',!f?'ใส่เลขที่แบบฟอร์ม':esc(errText('BAD_DATE')),'bad');
+ msg('mMsg','');mForms[M.t]=[f,fmtBE(d)];keep.set('ml_form',mForms);$('mDate').value=fmtBE(d);renderMaster()}));
+$('mRows').addEventListener('change',e=>{const s=e.target.closest('[data-mk]');if(!s)return;if(s.value===s.dataset.auto)delete mOv[s.dataset.mk];else mOv[s.dataset.mk]=s.value;keep.set('ml_color',mOv);renderMaster()});
+$('mExport').addEventListener('click',()=>{
+ if(M.t!=='ALL'&&(!$('mForm').value.trim()||!parseBE($('mDate').value)))return msg('mMsg','แก้เลขที่แบบฟอร์มหรือวันที่ให้ถูกต้องก่อนส่งออก','bad');
+ const pp=M.pages.map(p=>{const c=p.cloneNode(true);c.style.zoom='';return c});
+ MasterPDF.print(pp,'บัญชีแม่บท_'+(M.t==='ALL'?'ทุกระดับ':M.t)+'_'+fmtBE(today()).replace(/\//g,'-'))});
 
 /* ---------- history ---------- */
 let hist=[];
